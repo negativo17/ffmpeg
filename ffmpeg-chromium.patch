@@ -1,6 +1,6 @@
-diff -Naur ffmpeg-5.1.6.old/libavformat/avformat.h ffmpeg-5.1.6/libavformat/avformat.h
---- ffmpeg-5.1.6.old/libavformat/avformat.h	2024-08-13 09:22:39.117813013 +0200
-+++ ffmpeg-5.1.6/libavformat/avformat.h	2024-08-13 09:22:40.261818926 +0200
+diff -Naur ffmpeg-5.1.11.old/libavformat/avformat.h ffmpeg-5.1.11/libavformat/avformat.h
+--- ffmpeg-5.1.11.old/libavformat/avformat.h	2026-12-04 19:00:33.000000000 +0100
++++ ffmpeg-5.1.11/libavformat/avformat.h	2026-12-09 09:37:53.163394326 +0100
 @@ -1128,6 +1128,10 @@
   */
  int64_t    av_stream_get_end_pts(const AVStream *st);
@@ -12,9 +12,9 @@ diff -Naur ffmpeg-5.1.6.old/libavformat/avformat.h ffmpeg-5.1.6/libavformat/avfo
  #define AV_PROGRAM_RUNNING 1
  
  /**
-diff -Naur ffmpeg-5.1.6.old/libavformat/utils.c ffmpeg-5.1.6/libavformat/utils.c
---- ffmpeg-5.1.6.old/libavformat/utils.c	2024-08-13 09:22:39.119813023 +0200
-+++ ffmpeg-5.1.6/libavformat/utils.c	2024-08-13 09:22:40.262818932 +0200
+diff -Naur ffmpeg-5.1.11.old/libavformat/utils.c ffmpeg-5.1.11/libavformat/utils.c
+--- ffmpeg-5.1.11.old/libavformat/utils.c	2026-12-04 19:00:29.000000000 +0100
++++ ffmpeg-5.1.11/libavformat/utils.c	2026-12-09 09:37:53.171919721 +0100
 @@ -55,6 +55,13 @@
      return ff_mutex_unlock(&avformat_mutex) ? -1 : 0;
  }

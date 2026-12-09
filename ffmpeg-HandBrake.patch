@@ -1,6 +1,6 @@
-diff -Naur ffmpeg-5.1.7.old/configure ffmpeg-5.1.7/configure
---- ffmpeg-5.1.7.old/configure	2025-10-27 11:14:45.346881932 +0100
-+++ ffmpeg-5.1.7/configure	2025-10-27 11:15:10.228574364 +0100
+diff -Naur ffmpeg-5.1.11.old/configure ffmpeg-5.1.11/configure
+--- ffmpeg-5.1.11.old/configure	2026-12-09 09:37:53.145394030 +0100
++++ ffmpeg-5.1.11/configure	2026-12-09 09:37:53.570401025 +0100
 @@ -344,6 +344,7 @@
    --disable-ffnvcodec      disable dynamically linked Nvidia code [autodetect]
    --enable-libdrm          enable DRM code (Linux) [no]
@@ -17,10 +17,10 @@ diff -Naur ffmpeg-5.1.7.old/configure ffmpeg-5.1.7/configure
      mmal
      omx
      opencl
-@@ -6592,19 +6594,39 @@
+@@ -6628,19 +6630,39 @@
  enabled libklvanc         && require libklvanc libklvanc/vanc.h klvanc_context_create -lklvanc
  enabled libkvazaar        && require_pkg_config libkvazaar "kvazaar >= 0.8.1" kvazaar.h kvz_api_get
- enabled liblensfun        && require_pkg_config liblensfun lensfun lensfun.h lf_db_new
+ enabled liblensfun        && require_pkg_config liblensfun lensfun lensfun.h lf_db_create
 +
 +if enabled libmfx && enabled libvpl; then
 +   die "ERROR: can not use libmfx and libvpl together"
@@ -62,7 +62,7 @@ diff -Naur ffmpeg-5.1.7.old/configure ffmpeg-5.1.7/configure
  fi
  
  enabled libmodplug        && require_pkg_config libmodplug libmodplug libmodplug/modplug.h ModPlug_Load
-@@ -7019,7 +7041,7 @@
+@@ -7055,7 +7077,7 @@
  
  enabled amf &&
      check_cpp_condition amf "AMF/core/Version.h" \
@@ -71,9 +71,9 @@ diff -Naur ffmpeg-5.1.7.old/configure ffmpeg-5.1.7/configure
  
  # Funny iconv installations are not unusual, so check it after all flags have been set
  if enabled libc_iconv; then
-diff -Naur ffmpeg-5.1.7.old/libavcodec/ac3dec.c ffmpeg-5.1.7/libavcodec/ac3dec.c
---- ffmpeg-5.1.7.old/libavcodec/ac3dec.c	2025-10-27 11:12:09.560325770 +0100
-+++ ffmpeg-5.1.7/libavcodec/ac3dec.c	2025-10-27 11:15:10.229086459 +0100
+diff -Naur ffmpeg-5.1.11.old/libavcodec/ac3dec.c ffmpeg-5.1.11/libavcodec/ac3dec.c
+--- ffmpeg-5.1.11.old/libavcodec/ac3dec.c	2026-12-04 19:00:28.000000000 +0100
++++ ffmpeg-5.1.11/libavcodec/ac3dec.c	2026-12-09 09:37:53.571310731 +0100
 @@ -183,6 +183,33 @@
  #endif
  }
@@ -171,9 +171,9 @@ diff -Naur ffmpeg-5.1.7.old/libavcodec/ac3dec.c ffmpeg-5.1.7/libavcodec/ac3dec.c
      }
  
      /* get output buffer */
-diff -Naur ffmpeg-5.1.7.old/libavcodec/amfenc.c ffmpeg-5.1.7/libavcodec/amfenc.c
---- ffmpeg-5.1.7.old/libavcodec/amfenc.c	2025-10-27 11:12:09.687327039 +0100
-+++ ffmpeg-5.1.7/libavcodec/amfenc.c	2025-10-27 11:15:10.229880736 +0100
+diff -Naur ffmpeg-5.1.11.old/libavcodec/amfenc.c ffmpeg-5.1.11/libavcodec/amfenc.c
+--- ffmpeg-5.1.11.old/libavcodec/amfenc.c	2026-12-04 19:00:28.000000000 +0100
++++ ffmpeg-5.1.11/libavcodec/amfenc.c	2026-12-09 09:37:53.580401190 +0100
 @@ -36,6 +36,57 @@
  #include "amfenc.h"
  #include "encode.h"
@@ -348,9 +348,9 @@ diff -Naur ffmpeg-5.1.7.old/libavcodec/amfenc.c ffmpeg-5.1.7/libavcodec/amfenc.c
                  res = ctx->encoder->pVtbl->SubmitInput(ctx->encoder, (AMFData*)ctx->delayed_surface);
                  if (res != AMF_INPUT_FULL) {
                      int64_t pts = ctx->delayed_surface->pVtbl->GetPts(ctx->delayed_surface);
-diff -Naur ffmpeg-5.1.7.old/libavcodec/amfenc.h ffmpeg-5.1.7/libavcodec/amfenc.h
---- ffmpeg-5.1.7.old/libavcodec/amfenc.h	2025-10-27 11:12:09.627326440 +0100
-+++ ffmpeg-5.1.7/libavcodec/amfenc.h	2025-10-27 11:15:10.230392140 +0100
+diff -Naur ffmpeg-5.1.11.old/libavcodec/amfenc.h ffmpeg-5.1.11/libavcodec/amfenc.h
+--- ffmpeg-5.1.11.old/libavcodec/amfenc.h	2026-12-04 19:00:28.000000000 +0100
++++ ffmpeg-5.1.11/libavcodec/amfenc.h	2026-12-09 09:37:53.583401240 +0100
 @@ -21,6 +21,7 @@
  
  #include <AMF/core/Factory.h>
@@ -359,9 +359,9 @@ diff -Naur ffmpeg-5.1.7.old/libavcodec/amfenc.h ffmpeg-5.1.7/libavcodec/amfenc.h
  #include <AMF/components/VideoEncoderVCE.h>
  #include <AMF/components/VideoEncoderHEVC.h>
  
-diff -Naur ffmpeg-5.1.7.old/libavcodec/amfenc_h264.c ffmpeg-5.1.7/libavcodec/amfenc_h264.c
---- ffmpeg-5.1.7.old/libavcodec/amfenc_h264.c	2025-10-27 11:12:09.881328977 +0100
-+++ ffmpeg-5.1.7/libavcodec/amfenc_h264.c	2025-10-27 11:15:10.230659785 +0100
+diff -Naur ffmpeg-5.1.11.old/libavcodec/amfenc_h264.c ffmpeg-5.1.11/libavcodec/amfenc_h264.c
+--- ffmpeg-5.1.11.old/libavcodec/amfenc_h264.c	2026-12-04 19:00:28.000000000 +0100
++++ ffmpeg-5.1.11/libavcodec/amfenc_h264.c	2026-12-09 09:37:53.585459969 +0100
 @@ -138,6 +138,9 @@
      AMFRate                          framerate;
      AMFSize                          framesize = AMFConstructSize(avctx->width, avctx->height);
@@ -425,9 +425,9 @@ diff -Naur ffmpeg-5.1.7.old/libavcodec/amfenc_h264.c ffmpeg-5.1.7/libavcodec/amf
  
      // autodetect rate control method
      if (ctx->rate_control_mode == AMF_VIDEO_ENCODER_RATE_CONTROL_METHOD_UNKNOWN) {
-diff -Naur ffmpeg-5.1.7.old/libavcodec/amfenc_hevc.c ffmpeg-5.1.7/libavcodec/amfenc_hevc.c
---- ffmpeg-5.1.7.old/libavcodec/amfenc_hevc.c	2025-10-27 11:12:09.629326460 +0100
-+++ ffmpeg-5.1.7/libavcodec/amfenc_hevc.c	2025-10-27 11:15:10.231003102 +0100
+diff -Naur ffmpeg-5.1.11.old/libavcodec/amfenc_hevc.c ffmpeg-5.1.11/libavcodec/amfenc_hevc.c
+--- ffmpeg-5.1.11.old/libavcodec/amfenc_hevc.c	2026-12-04 19:00:28.000000000 +0100
++++ ffmpeg-5.1.11/libavcodec/amfenc_hevc.c	2026-12-09 09:37:53.590401355 +0100
 @@ -31,8 +31,9 @@
      { "lowlatency",     "", 0, AV_OPT_TYPE_CONST, { .i64 = AMF_VIDEO_ENCODER_HEVC_USAGE_LOW_LATENCY },          0, 0, VE, "usage" },
      { "webcam",         "", 0, AV_OPT_TYPE_CONST, { .i64 = AMF_VIDEO_ENCODER_HEVC_USAGE_WEBCAM },               0, 0, VE, "usage" },
@@ -516,9 +516,9 @@ diff -Naur ffmpeg-5.1.7.old/libavcodec/amfenc_hevc.c ffmpeg-5.1.7/libavcodec/amf
      // Picture control properties
      AMF_ASSIGN_PROPERTY_INT64(res, ctx->encoder, AMF_VIDEO_ENCODER_HEVC_NUM_GOPS_PER_IDR, ctx->gops_per_idr);
      AMF_ASSIGN_PROPERTY_INT64(res, ctx->encoder, AMF_VIDEO_ENCODER_HEVC_GOP_SIZE, avctx->gop_size);
-diff -Naur ffmpeg-5.1.7.old/libavcodec/amrnbdec.c ffmpeg-5.1.7/libavcodec/amrnbdec.c
---- ffmpeg-5.1.7.old/libavcodec/amrnbdec.c	2025-10-27 11:12:09.804328208 +0100
-+++ ffmpeg-5.1.7/libavcodec/amrnbdec.c	2025-10-27 11:15:10.231345558 +0100
+diff -Naur ffmpeg-5.1.11.old/libavcodec/amrnbdec.c ffmpeg-5.1.11/libavcodec/amrnbdec.c
+--- ffmpeg-5.1.11.old/libavcodec/amrnbdec.c	2026-12-04 19:00:28.000000000 +0100
++++ ffmpeg-5.1.11/libavcodec/amrnbdec.c	2026-12-09 09:37:53.591771308 +0100
 @@ -1092,7 +1092,7 @@
  
      *got_frame_ptr = 1;
@@ -528,9 +528,9 @@ diff -Naur ffmpeg-5.1.7.old/libavcodec/amrnbdec.c ffmpeg-5.1.7/libavcodec/amrnbd
  }
  
  
-diff -Naur ffmpeg-5.1.7.old/libavcodec/amrwbdec.c ffmpeg-5.1.7/libavcodec/amrwbdec.c
---- ffmpeg-5.1.7.old/libavcodec/amrwbdec.c	2025-10-27 11:12:09.603326200 +0100
-+++ ffmpeg-5.1.7/libavcodec/amrwbdec.c	2025-10-27 11:15:10.231725915 +0100
+diff -Naur ffmpeg-5.1.11.old/libavcodec/amrwbdec.c ffmpeg-5.1.11/libavcodec/amrwbdec.c
+--- ffmpeg-5.1.11.old/libavcodec/amrwbdec.c	2026-12-04 19:00:28.000000000 +0100
++++ ffmpeg-5.1.11/libavcodec/amrwbdec.c	2026-12-09 09:37:53.594167409 +0100
 @@ -1289,7 +1289,7 @@
  
      *got_frame_ptr = 1;
@@ -540,9 +540,9 @@ diff -Naur ffmpeg-5.1.7.old/libavcodec/amrwbdec.c ffmpeg-5.1.7/libavcodec/amrwbd
  }
  
  const FFCodec ff_amrwb_decoder = {
-diff -Naur ffmpeg-5.1.7.old/libavcodec/ccaption_dec.c ffmpeg-5.1.7/libavcodec/ccaption_dec.c
---- ffmpeg-5.1.7.old/libavcodec/ccaption_dec.c	2025-10-27 11:12:09.871967678 +0100
-+++ ffmpeg-5.1.7/libavcodec/ccaption_dec.c	2025-10-27 11:15:10.232122583 +0100
+diff -Naur ffmpeg-5.1.11.old/libavcodec/ccaption_dec.c ffmpeg-5.1.11/libavcodec/ccaption_dec.c
+--- ffmpeg-5.1.11.old/libavcodec/ccaption_dec.c	2026-12-04 19:00:33.000000000 +0100
++++ ffmpeg-5.1.11/libavcodec/ccaption_dec.c	2026-12-09 09:37:53.597401470 +0100
 @@ -879,12 +879,14 @@
  
          if (ctx->buffer[bidx].str[0] || ctx->real_time) {
@@ -562,7 +562,7 @@ diff -Naur ffmpeg-5.1.7.old/libavcodec/ccaption_dec.c ffmpeg-5.1.7/libavcodec/cc
              else
                  sub->end_display_time = -1;
              ret = ff_ass_add_rect2(sub, ctx->buffer[bidx].str, ctx->readorder++, 0, NULL, NULL, &nb_rect_allocated);
-@@ -922,7 +924,7 @@
+@@ -923,7 +925,7 @@
      }
  
      *got_sub = sub->num_rects > 0;
@@ -571,9 +571,9 @@ diff -Naur ffmpeg-5.1.7.old/libavcodec/ccaption_dec.c ffmpeg-5.1.7/libavcodec/cc
  }
  
  #define OFFSET(x) offsetof(CCaptionSubContext, x)
-diff -Naur ffmpeg-5.1.7.old/libavcodec/dvdsubdec.c ffmpeg-5.1.7/libavcodec/dvdsubdec.c
---- ffmpeg-5.1.7.old/libavcodec/dvdsubdec.c	2025-10-27 11:12:09.609326260 +0100
-+++ ffmpeg-5.1.7/libavcodec/dvdsubdec.c	2025-10-27 11:15:10.232437105 +0100
+diff -Naur ffmpeg-5.1.11.old/libavcodec/dvdsubdec.c ffmpeg-5.1.11/libavcodec/dvdsubdec.c
+--- ffmpeg-5.1.11.old/libavcodec/dvdsubdec.c	2026-12-04 19:00:29.000000000 +0100
++++ ffmpeg-5.1.11/libavcodec/dvdsubdec.c	2026-12-09 09:37:53.600401519 +0100
 @@ -43,6 +43,7 @@
    int      buf_size;
    int      forced_subs_only;
@@ -662,9 +662,9 @@ diff -Naur ffmpeg-5.1.7.old/libavcodec/dvdsubdec.c ffmpeg-5.1.7/libavcodec/dvdsu
  
      return 1;
  }
-diff -Naur ffmpeg-5.1.7.old/libavcodec/hevc_mp4toannexb_bsf.c ffmpeg-5.1.7/libavcodec/hevc_mp4toannexb_bsf.c
---- ffmpeg-5.1.7.old/libavcodec/hevc_mp4toannexb_bsf.c	2025-10-27 11:12:09.575325920 +0100
-+++ ffmpeg-5.1.7/libavcodec/hevc_mp4toannexb_bsf.c	2025-10-27 11:15:10.232729076 +0100
+diff -Naur ffmpeg-5.1.11.old/libavcodec/hevc_mp4toannexb_bsf.c ffmpeg-5.1.11/libavcodec/hevc_mp4toannexb_bsf.c
+--- ffmpeg-5.1.11.old/libavcodec/hevc_mp4toannexb_bsf.c	2026-12-02 22:09:19.000000000 +0100
++++ ffmpeg-5.1.11/libavcodec/hevc_mp4toannexb_bsf.c	2026-12-09 09:37:53.604401585 +0100
 @@ -121,7 +121,7 @@
      HEVCBSFContext *s = ctx->priv_data;
      AVPacket *in;
@@ -689,9 +689,9 @@ diff -Naur ffmpeg-5.1.7.old/libavcodec/hevc_mp4toannexb_bsf.c ffmpeg-5.1.7/libav
          extra_size    = add_extradata * ctx->par_out->extradata_size;
          got_irap     |= is_irap;
  
-diff -Naur ffmpeg-5.1.7.old/libavcodec/opus_silk.c ffmpeg-5.1.7/libavcodec/opus_silk.c
---- ffmpeg-5.1.7.old/libavcodec/opus_silk.c	2025-10-27 11:12:09.692327089 +0100
-+++ ffmpeg-5.1.7/libavcodec/opus_silk.c	2025-10-27 11:15:10.232967505 +0100
+diff -Naur ffmpeg-5.1.11.old/libavcodec/opus_silk.c ffmpeg-5.1.11/libavcodec/opus_silk.c
+--- ffmpeg-5.1.11.old/libavcodec/opus_silk.c	2026-12-04 19:00:33.000000000 +0100
++++ ffmpeg-5.1.11/libavcodec/opus_silk.c	2026-12-09 09:37:53.606792131 +0100
 @@ -833,6 +833,8 @@
                  int active1 = (j == 0 && !(redundancy[1] & (1 << i))) ? 0 : 1;
                  silk_decode_frame(s, rc, i, j, coded_channels, 1, active1, 1);
@@ -701,9 +701,9 @@ diff -Naur ffmpeg-5.1.7.old/libavcodec/opus_silk.c ffmpeg-5.1.7/libavcodec/opus_
      }
  
      for (i = 0; i < nb_frames; i++) {
-diff -Naur ffmpeg-5.1.7.old/libavcodec/qsv.c ffmpeg-5.1.7/libavcodec/qsv.c
---- ffmpeg-5.1.7.old/libavcodec/qsv.c	2025-10-27 11:12:09.584326010 +0100
-+++ ffmpeg-5.1.7/libavcodec/qsv.c	2025-10-27 11:15:10.233300593 +0100
+diff -Naur ffmpeg-5.1.11.old/libavcodec/qsv.c ffmpeg-5.1.11/libavcodec/qsv.c
+--- ffmpeg-5.1.11.old/libavcodec/qsv.c	2026-12-04 19:00:29.000000000 +0100
++++ ffmpeg-5.1.11/libavcodec/qsv.c	2026-12-09 09:37:53.609872803 +0100
 @@ -18,9 +18,8 @@
   * Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA
   */
@@ -1016,9 +1016,9 @@ diff -Naur ffmpeg-5.1.7.old/libavcodec/qsv.c ffmpeg-5.1.7/libavcodec/qsv.c
      }
  #ifdef AVCODEC_QSV_LINUX_SESSION_HANDLE
      av_buffer_unref(&qs->va_device_ref);
-diff -Naur ffmpeg-5.1.7.old/libavcodec/qsvdec.c ffmpeg-5.1.7/libavcodec/qsvdec.c
---- ffmpeg-5.1.7.old/libavcodec/qsvdec.c	2025-10-27 11:12:09.789328058 +0100
-+++ ffmpeg-5.1.7/libavcodec/qsvdec.c	2025-10-27 11:15:10.233667515 +0100
+diff -Naur ffmpeg-5.1.11.old/libavcodec/qsvdec.c ffmpeg-5.1.11/libavcodec/qsvdec.c
+--- ffmpeg-5.1.11.old/libavcodec/qsvdec.c	2026-12-04 19:00:33.000000000 +0100
++++ ffmpeg-5.1.11/libavcodec/qsvdec.c	2026-12-09 09:37:53.613215280 +0100
 @@ -27,7 +27,7 @@
  #include <string.h>
  #include <sys/types.h>
@@ -1041,7 +1041,7 @@ diff -Naur ffmpeg-5.1.7.old/libavcodec/qsvdec.c ffmpeg-5.1.7/libavcodec/qsvdec.c
  static const AVRational mfx_tb = { 1, 90000 };
  
  #define PTS_TO_MFX_PTS(pts, pts_tb) ((pts) == AV_NOPTS_VALUE ? \
-@@ -177,7 +183,9 @@
+@@ -179,7 +185,9 @@
      } else if (hw_frames_ref) {
          if (q->internal_qs.session) {
              MFXClose(q->internal_qs.session);
@@ -1051,7 +1051,7 @@ diff -Naur ffmpeg-5.1.7.old/libavcodec/qsvdec.c ffmpeg-5.1.7/libavcodec/qsvdec.c
          }
          av_buffer_unref(&q->frames_ctx.hw_frames_ctx);
  
-@@ -187,7 +195,11 @@
+@@ -189,7 +197,11 @@
  
          ret = ff_qsv_init_session_frames(avctx, &q->internal_qs.session,
                                           &q->frames_ctx, q->load_plugins,
@@ -1063,7 +1063,7 @@ diff -Naur ffmpeg-5.1.7.old/libavcodec/qsvdec.c ffmpeg-5.1.7/libavcodec/qsvdec.c
                                           q->gpu_copy);
          if (ret < 0) {
              av_buffer_unref(&q->frames_ctx.hw_frames_ctx);
-@@ -198,7 +210,9 @@
+@@ -200,7 +212,9 @@
      } else if (hw_device_ref) {
          if (q->internal_qs.session) {
              MFXClose(q->internal_qs.session);
@@ -1073,7 +1073,7 @@ diff -Naur ffmpeg-5.1.7.old/libavcodec/qsvdec.c ffmpeg-5.1.7/libavcodec/qsvdec.c
          }
  
          ret = ff_qsv_init_session_device(avctx, &q->internal_qs.session,
-@@ -300,10 +314,15 @@
+@@ -302,10 +316,15 @@
          AVQSVFramesContext *frames_hwctx = frames_ctx->hwctx;
  
          if (!iopattern) {
@@ -1089,9 +1089,9 @@ diff -Naur ffmpeg-5.1.7.old/libavcodec/qsvdec.c ffmpeg-5.1.7/libavcodec/qsvdec.c
          }
      }
  
-diff -Naur ffmpeg-5.1.7.old/libavcodec/qsvenc.c ffmpeg-5.1.7/libavcodec/qsvenc.c
---- ffmpeg-5.1.7.old/libavcodec/qsvenc.c	2025-10-27 11:12:09.870328867 +0100
-+++ ffmpeg-5.1.7/libavcodec/qsvenc.c	2025-10-27 11:15:10.234043964 +0100
+diff -Naur ffmpeg-5.1.11.old/libavcodec/qsvenc.c ffmpeg-5.1.11/libavcodec/qsvenc.c
+--- ffmpeg-5.1.11.old/libavcodec/qsvenc.c	2026-12-04 19:00:33.000000000 +0100
++++ ffmpeg-5.1.11/libavcodec/qsvenc.c	2026-12-09 09:37:53.616401783 +0100
 @@ -25,7 +25,7 @@
  
  #include <string.h>
@@ -1185,9 +1185,9 @@ diff -Naur ffmpeg-5.1.7.old/libavcodec/qsvenc.c ffmpeg-5.1.7/libavcodec/qsvenc.c
  
      av_freep(&q->extparam);
  
-diff -Naur ffmpeg-5.1.7.old/libavcodec/qsvenc.h ffmpeg-5.1.7/libavcodec/qsvenc.h
---- ffmpeg-5.1.7.old/libavcodec/qsvenc.h	2025-10-27 11:12:09.592326090 +0100
-+++ ffmpeg-5.1.7/libavcodec/qsvenc.h	2025-10-27 11:15:10.234479976 +0100
+diff -Naur ffmpeg-5.1.11.old/libavcodec/qsvenc.h ffmpeg-5.1.11/libavcodec/qsvenc.h
+--- ffmpeg-5.1.11.old/libavcodec/qsvenc.h	2026-12-04 19:00:29.000000000 +0100
++++ ffmpeg-5.1.11/libavcodec/qsvenc.h	2026-12-09 09:37:53.618800479 +0100
 @@ -26,8 +26,11 @@
  #include <stdint.h>
  #include <sys/types.h>
@@ -1222,9 +1222,9 @@ diff -Naur ffmpeg-5.1.7.old/libavcodec/qsvenc.h ffmpeg-5.1.7/libavcodec/qsvenc.h
  
      mfxExtVideoSignalInfo extvsi;
  
-diff -Naur ffmpeg-5.1.7.old/libavcodec/qsvenc_h264.c ffmpeg-5.1.7/libavcodec/qsvenc_h264.c
---- ffmpeg-5.1.7.old/libavcodec/qsvenc_h264.c	2025-10-27 11:12:09.721327379 +0100
-+++ ffmpeg-5.1.7/libavcodec/qsvenc_h264.c	2025-10-27 11:15:10.234703277 +0100
+diff -Naur ffmpeg-5.1.11.old/libavcodec/qsvenc_h264.c ffmpeg-5.1.11/libavcodec/qsvenc_h264.c
+--- ffmpeg-5.1.11.old/libavcodec/qsvenc_h264.c	2026-12-04 19:00:29.000000000 +0100
++++ ffmpeg-5.1.11/libavcodec/qsvenc_h264.c	2026-12-09 09:37:53.620764955 +0100
 @@ -24,7 +24,7 @@
  #include <stdint.h>
  #include <sys/types.h>
@@ -1243,9 +1243,9 @@ diff -Naur ffmpeg-5.1.7.old/libavcodec/qsvenc_h264.c ffmpeg-5.1.7/libavcodec/qsv
  #include "qsvenc.h"
  #include "atsc_a53.h"
  
-diff -Naur ffmpeg-5.1.7.old/libavcodec/qsvenc_hevc.c ffmpeg-5.1.7/libavcodec/qsvenc_hevc.c
---- ffmpeg-5.1.7.old/libavcodec/qsvenc_hevc.c	2025-10-27 11:12:09.590326070 +0100
-+++ ffmpeg-5.1.7/libavcodec/qsvenc_hevc.c	2025-10-27 11:15:10.234936407 +0100
+diff -Naur ffmpeg-5.1.11.old/libavcodec/qsvenc_hevc.c ffmpeg-5.1.11/libavcodec/qsvenc_hevc.c
+--- ffmpeg-5.1.11.old/libavcodec/qsvenc_hevc.c	2026-12-04 19:00:29.000000000 +0100
++++ ffmpeg-5.1.11/libavcodec/qsvenc_hevc.c	2026-12-09 09:37:53.622774547 +0100
 @@ -22,7 +22,7 @@
  #include <stdint.h>
  #include <sys/types.h>
@@ -1264,9 +1264,9 @@ diff -Naur ffmpeg-5.1.7.old/libavcodec/qsvenc_hevc.c ffmpeg-5.1.7/libavcodec/qsv
  #include "qsvenc.h"
  
  enum LoadPlugin {
-diff -Naur ffmpeg-5.1.7.old/libavcodec/qsvenc_jpeg.c ffmpeg-5.1.7/libavcodec/qsvenc_jpeg.c
---- ffmpeg-5.1.7.old/libavcodec/qsvenc_jpeg.c	2025-10-27 11:12:09.822328388 +0100
-+++ ffmpeg-5.1.7/libavcodec/qsvenc_jpeg.c	2025-10-27 11:15:10.235185456 +0100
+diff -Naur ffmpeg-5.1.11.old/libavcodec/qsvenc_jpeg.c ffmpeg-5.1.11/libavcodec/qsvenc_jpeg.c
+--- ffmpeg-5.1.11.old/libavcodec/qsvenc_jpeg.c	2026-12-04 19:00:29.000000000 +0100
++++ ffmpeg-5.1.11/libavcodec/qsvenc_jpeg.c	2026-12-09 09:37:53.624757429 +0100
 @@ -22,7 +22,7 @@
  #include <stdint.h>
  #include <sys/types.h>
@@ -1276,9 +1276,9 @@ diff -Naur ffmpeg-5.1.7.old/libavcodec/qsvenc_jpeg.c ffmpeg-5.1.7/libavcodec/qsv
  
  #include "libavutil/common.h"
  #include "libavutil/opt.h"
-diff -Naur ffmpeg-5.1.7.old/libavcodec/qsvenc_mpeg2.c ffmpeg-5.1.7/libavcodec/qsvenc_mpeg2.c
---- ffmpeg-5.1.7.old/libavcodec/qsvenc_mpeg2.c	2025-10-27 11:12:09.786328028 +0100
-+++ ffmpeg-5.1.7/libavcodec/qsvenc_mpeg2.c	2025-10-27 11:15:10.235283922 +0100
+diff -Naur ffmpeg-5.1.11.old/libavcodec/qsvenc_mpeg2.c ffmpeg-5.1.11/libavcodec/qsvenc_mpeg2.c
+--- ffmpeg-5.1.11.old/libavcodec/qsvenc_mpeg2.c	2026-12-04 19:00:29.000000000 +0100
++++ ffmpeg-5.1.11/libavcodec/qsvenc_mpeg2.c	2026-12-09 09:37:53.625022258 +0100
 @@ -22,7 +22,7 @@
  #include <stdint.h>
  #include <sys/types.h>
@@ -1297,9 +1297,9 @@ diff -Naur ffmpeg-5.1.7.old/libavcodec/qsvenc_mpeg2.c ffmpeg-5.1.7/libavcodec/qs
  #include "qsvenc.h"
  
  typedef struct QSVMpeg2EncContext {
-diff -Naur ffmpeg-5.1.7.old/libavcodec/qsvenc_vp9.c ffmpeg-5.1.7/libavcodec/qsvenc_vp9.c
---- ffmpeg-5.1.7.old/libavcodec/qsvenc_vp9.c	2025-10-27 11:12:09.671326879 +0100
-+++ ffmpeg-5.1.7/libavcodec/qsvenc_vp9.c	2025-10-27 11:15:10.235379272 +0100
+diff -Naur ffmpeg-5.1.11.old/libavcodec/qsvenc_vp9.c ffmpeg-5.1.11/libavcodec/qsvenc_vp9.c
+--- ffmpeg-5.1.11.old/libavcodec/qsvenc_vp9.c	2026-12-04 19:00:29.000000000 +0100
++++ ffmpeg-5.1.11/libavcodec/qsvenc_vp9.c	2026-12-09 09:37:53.627401964 +0100
 @@ -22,7 +22,7 @@
  #include <stdint.h>
  #include <sys/types.h>
@@ -1318,9 +1318,9 @@ diff -Naur ffmpeg-5.1.7.old/libavcodec/qsvenc_vp9.c ffmpeg-5.1.7/libavcodec/qsve
  #include "qsvenc.h"
  
  typedef struct QSVVP9EncContext {
-diff -Naur ffmpeg-5.1.7.old/libavcodec/qsv.h ffmpeg-5.1.7/libavcodec/qsv.h
---- ffmpeg-5.1.7.old/libavcodec/qsv.h	2025-10-27 11:12:09.772786733 +0100
-+++ ffmpeg-5.1.7/libavcodec/qsv.h	2025-10-27 11:15:10.235582875 +0100
+diff -Naur ffmpeg-5.1.11.old/libavcodec/qsv.h ffmpeg-5.1.11/libavcodec/qsv.h
+--- ffmpeg-5.1.11.old/libavcodec/qsv.h	2026-12-04 19:00:29.000000000 +0100
++++ ffmpeg-5.1.11/libavcodec/qsv.h	2026-12-09 09:37:53.628745193 +0100
 @@ -21,7 +21,7 @@
  #ifndef AVCODEC_QSV_H
  #define AVCODEC_QSV_H
@@ -1339,9 +1339,9 @@ diff -Naur ffmpeg-5.1.7.old/libavcodec/qsv.h ffmpeg-5.1.7/libavcodec/qsv.h
       */
      int opaque_alloc;
  
-diff -Naur ffmpeg-5.1.7.old/libavcodec/qsv_internal.h ffmpeg-5.1.7/libavcodec/qsv_internal.h
---- ffmpeg-5.1.7.old/libavcodec/qsv_internal.h	2025-10-27 11:12:09.752327688 +0100
-+++ ffmpeg-5.1.7/libavcodec/qsv_internal.h	2025-10-27 11:15:10.235692171 +0100
+diff -Naur ffmpeg-5.1.11.old/libavcodec/qsv_internal.h ffmpeg-5.1.11/libavcodec/qsv_internal.h
+--- ffmpeg-5.1.11.old/libavcodec/qsv_internal.h	2026-12-04 19:00:29.000000000 +0100
++++ ffmpeg-5.1.11/libavcodec/qsv_internal.h	2026-12-09 09:37:53.628989414 +0100
 @@ -39,7 +39,7 @@
  #include "libavutil/hwcontext_vaapi.h"
  #endif
@@ -1369,9 +1369,9 @@ diff -Naur ffmpeg-5.1.7.old/libavcodec/qsv_internal.h ffmpeg-5.1.7/libavcodec/qs
  } QSVSession;
  
  typedef struct QSVFramesContext {
-diff -Naur ffmpeg-5.1.7.old/libavfilter/qsvvpp.c ffmpeg-5.1.7/libavfilter/qsvvpp.c
---- ffmpeg-5.1.7.old/libavfilter/qsvvpp.c	2025-10-27 11:12:09.935329516 +0100
-+++ ffmpeg-5.1.7/libavfilter/qsvvpp.c	2025-10-27 11:15:10.235952402 +0100
+diff -Naur ffmpeg-5.1.11.old/libavfilter/qsvvpp.c ffmpeg-5.1.11/libavfilter/qsvvpp.c
+--- ffmpeg-5.1.11.old/libavfilter/qsvvpp.c	2026-12-04 19:00:33.000000000 +0100
++++ ffmpeg-5.1.11/libavfilter/qsvvpp.c	2026-12-09 09:37:53.630786926 +0100
 @@ -23,8 +23,6 @@
  
  #include "libavutil/common.h"
@@ -1440,25 +1440,7 @@ diff -Naur ffmpeg-5.1.7.old/libavfilter/qsvvpp.c ffmpeg-5.1.7/libavfilter/qsvvpp
  };
  
  static int qsv_map_error(mfxStatus mfx_err, const char **desc)
-@@ -465,15 +481,14 @@
-         if (!out_frame->frame)
-             return NULL;
- 
--        out_frame->frame->width  = outlink->w;
--        out_frame->frame->height = outlink->h;
--
-         ret = map_frame_to_surface(out_frame->frame,
-                                    &out_frame->surface);
-         if (ret < 0)
-             return NULL;
-     }
- 
-+    out_frame->frame->width  = outlink->w;
-+    out_frame->frame->height = outlink->h;
-     out_frame->surface.Info = s->vpp_param.vpp.Out;
- 
-     return out_frame;
-@@ -530,9 +545,13 @@
+@@ -532,9 +548,13 @@
          if (!out_frames_ref)
              return AVERROR(ENOMEM);
  
@@ -1472,7 +1454,7 @@ diff -Naur ffmpeg-5.1.7.old/libavfilter/qsvvpp.c ffmpeg-5.1.7/libavfilter/qsvvpp
  
          out_frames_ctx   = (AVHWFramesContext *)out_frames_ref->data;
          out_frames_hwctx = out_frames_ctx->hwctx;
-@@ -598,13 +617,11 @@
+@@ -600,13 +620,11 @@
      }
  
      /* create a "slave" session with those same properties, to be used for vpp */
@@ -1491,7 +1473,7 @@ diff -Naur ffmpeg-5.1.7.old/libavfilter/qsvvpp.c ffmpeg-5.1.7/libavfilter/qsvvpp
  
      if (handle) {
          ret = MFXVideoCORE_SetHandle(s->session, handle_type, handle);
-@@ -618,6 +635,7 @@
+@@ -620,6 +638,7 @@
              return AVERROR_UNKNOWN;
      }
  
@@ -1499,7 +1481,7 @@ diff -Naur ffmpeg-5.1.7.old/libavfilter/qsvvpp.c ffmpeg-5.1.7/libavfilter/qsvvpp
      if (IS_OPAQUE_MEMORY(s->in_mem_mode) || IS_OPAQUE_MEMORY(s->out_mem_mode)) {
          s->opaque_alloc.In.Surfaces   = s->surface_ptrs_in;
          s->opaque_alloc.In.NumSurface = s->nb_surface_ptrs_in;
-@@ -629,7 +647,9 @@
+@@ -631,7 +650,9 @@
  
          s->opaque_alloc.Header.BufferId = MFX_EXTBUFF_OPAQUE_SURFACE_ALLOCATION;
          s->opaque_alloc.Header.BufferSz = sizeof(s->opaque_alloc);
@@ -1510,7 +1492,7 @@ diff -Naur ffmpeg-5.1.7.old/libavfilter/qsvvpp.c ffmpeg-5.1.7/libavfilter/qsvvpp
          mfxFrameAllocator frame_allocator = {
              .pthis  = s,
              .Alloc  = frame_alloc,
-@@ -701,6 +721,7 @@
+@@ -703,6 +724,7 @@
          goto failed;
      }
  
@@ -1518,7 +1500,7 @@ diff -Naur ffmpeg-5.1.7.old/libavfilter/qsvvpp.c ffmpeg-5.1.7/libavfilter/qsvvpp
      if (IS_OPAQUE_MEMORY(s->in_mem_mode) || IS_OPAQUE_MEMORY(s->out_mem_mode)) {
          s->nb_ext_buffers = param->num_ext_buf + 1;
          s->ext_buffers = av_calloc(s->nb_ext_buffers, sizeof(*s->ext_buffers));
-@@ -718,6 +739,10 @@
+@@ -720,6 +742,10 @@
          s->vpp_param.NumExtParam = param->num_ext_buf;
          s->vpp_param.ExtParam    = param->ext_buf;
      }
@@ -1529,7 +1511,7 @@ diff -Naur ffmpeg-5.1.7.old/libavfilter/qsvvpp.c ffmpeg-5.1.7/libavfilter/qsvvpp
  
      s->got_frame = 0;
  
-@@ -735,15 +760,19 @@
+@@ -737,15 +763,19 @@
          s->vpp_param.IOPattern |= MFX_IOPATTERN_IN_SYSTEM_MEMORY;
      else if (IS_VIDEO_MEMORY(s->in_mem_mode))
          s->vpp_param.IOPattern |= MFX_IOPATTERN_IN_VIDEO_MEMORY;
@@ -1549,7 +1531,7 @@ diff -Naur ffmpeg-5.1.7.old/libavfilter/qsvvpp.c ffmpeg-5.1.7/libavfilter/qsvvpp
  
      /* Print input memory mode */
      ff_qsvvpp_print_iopattern(avctx, s->vpp_param.IOPattern & 0x0F, "VPP");
-@@ -782,7 +811,9 @@
+@@ -784,7 +814,9 @@
      clear_frame_list(&s->out_frame_list);
      av_freep(&s->surface_ptrs_in);
      av_freep(&s->surface_ptrs_out);
@@ -1559,7 +1541,7 @@ diff -Naur ffmpeg-5.1.7.old/libavfilter/qsvvpp.c ffmpeg-5.1.7/libavfilter/qsvvpp
      av_freep(&s->frame_infos);
      av_fifo_freep2(&s->async_fifo);
      av_freep(vpp);
-@@ -876,3 +907,96 @@
+@@ -883,3 +915,96 @@
  
      return 0;
  }
@@ -1656,9 +1638,9 @@ diff -Naur ffmpeg-5.1.7.old/libavfilter/qsvvpp.c ffmpeg-5.1.7/libavfilter/qsvvpp
 +}
 +
 +#endif
-diff -Naur ffmpeg-5.1.7.old/libavfilter/qsvvpp.h ffmpeg-5.1.7/libavfilter/qsvvpp.h
---- ffmpeg-5.1.7.old/libavfilter/qsvvpp.h	2025-10-27 11:12:10.018330345 +0100
-+++ ffmpeg-5.1.7/libavfilter/qsvvpp.h	2025-10-27 11:15:10.236321989 +0100
+diff -Naur ffmpeg-5.1.11.old/libavfilter/qsvvpp.h ffmpeg-5.1.11/libavfilter/qsvvpp.h
+--- ffmpeg-5.1.11.old/libavfilter/qsvvpp.h	2026-12-04 19:00:29.000000000 +0100
++++ ffmpeg-5.1.11/libavfilter/qsvvpp.h	2026-12-09 09:37:53.631257063 +0100
 @@ -24,10 +24,12 @@
  #ifndef AVFILTER_QSVVPP_H
  #define AVFILTER_QSVVPP_H
@@ -1703,9 +1685,9 @@ diff -Naur ffmpeg-5.1.7.old/libavfilter/qsvvpp.h ffmpeg-5.1.7/libavfilter/qsvvpp
 +int ff_qsvvpp_create_mfx_session(void *ctx, void *loader, mfxIMPL implementation,
 +                                 mfxVersion *pver, mfxSession *psession);
  #endif /* AVFILTER_QSVVPP_H */
-diff -Naur ffmpeg-5.1.7.old/libavfilter/vf_deinterlace_qsv.c ffmpeg-5.1.7/libavfilter/vf_deinterlace_qsv.c
---- ffmpeg-5.1.7.old/libavfilter/vf_deinterlace_qsv.c	2025-10-27 11:12:09.924329407 +0100
-+++ ffmpeg-5.1.7/libavfilter/vf_deinterlace_qsv.c	2025-10-27 11:15:10.236542765 +0100
+diff -Naur ffmpeg-5.1.11.old/libavfilter/vf_deinterlace_qsv.c ffmpeg-5.1.11/libavfilter/vf_deinterlace_qsv.c
+--- ffmpeg-5.1.11.old/libavfilter/vf_deinterlace_qsv.c	2026-12-04 19:00:29.000000000 +0100
++++ ffmpeg-5.1.11/libavfilter/vf_deinterlace_qsv.c	2026-12-09 09:37:53.632739440 +0100
 @@ -21,7 +21,7 @@
   * deinterlace video filter - QSV
   */
@@ -1829,9 +1811,9 @@ diff -Naur ffmpeg-5.1.7.old/libavfilter/vf_deinterlace_qsv.c ffmpeg-5.1.7/libavf
  
      par.ExtParam    = s->ext_buffers;
      par.NumExtParam = s->num_ext_buffers;
-diff -Naur ffmpeg-5.1.7.old/libavfilter/vf_scale_qsv.c ffmpeg-5.1.7/libavfilter/vf_scale_qsv.c
---- ffmpeg-5.1.7.old/libavfilter/vf_scale_qsv.c	2025-10-27 11:12:09.990330066 +0100
-+++ ffmpeg-5.1.7/libavfilter/vf_scale_qsv.c	2025-10-27 11:15:10.236837110 +0100
+diff -Naur ffmpeg-5.1.11.old/libavfilter/vf_scale_qsv.c ffmpeg-5.1.11/libavfilter/vf_scale_qsv.c
+--- ffmpeg-5.1.11.old/libavfilter/vf_scale_qsv.c	2026-12-04 19:00:29.000000000 +0100
++++ ffmpeg-5.1.11/libavfilter/vf_scale_qsv.c	2026-12-09 09:37:53.635402095 +0100
 @@ -21,7 +21,7 @@
   * scale video filter - QSV
   */
@@ -1971,10 +1953,10 @@ diff -Naur ffmpeg-5.1.7.old/libavfilter/vf_scale_qsv.c ffmpeg-5.1.7/libavfilter/
  
      memset(&s->scale_conf, 0, sizeof(mfxExtVPPScaling));
      s->scale_conf.Header.BufferId     = MFX_EXTBUFF_VPP_SCALING;
-diff -Naur ffmpeg-5.1.7.old/libavformat/matroskaenc.c ffmpeg-5.1.7/libavformat/matroskaenc.c
---- ffmpeg-5.1.7.old/libavformat/matroskaenc.c	2025-10-27 11:12:10.196332123 +0100
-+++ ffmpeg-5.1.7/libavformat/matroskaenc.c	2025-10-27 11:15:10.237211466 +0100
-@@ -2693,6 +2693,16 @@
+diff -Naur ffmpeg-5.1.11.old/libavformat/matroskaenc.c ffmpeg-5.1.11/libavformat/matroskaenc.c
+--- ffmpeg-5.1.11.old/libavformat/matroskaenc.c	2026-12-04 19:00:33.000000000 +0100
++++ ffmpeg-5.1.11/libavformat/matroskaenc.c	2026-12-09 09:37:53.638402145 +0100
+@@ -2697,6 +2697,16 @@
      case AV_CODEC_ID_AAC:
          if (side_data_size && mkv->track.bc) {
              int output_sample_rate = 0;
@@ -1991,9 +1973,9 @@ diff -Naur ffmpeg-5.1.7.old/libavformat/matroskaenc.c ffmpeg-5.1.7/libavformat/m
              ret = get_aac_sample_rates(s, mkv, side_data, side_data_size,
                                         &track->sample_rate, &output_sample_rate);
              if (ret < 0)
-diff -Naur ffmpeg-5.1.7.old/libavformat/mov.c ffmpeg-5.1.7/libavformat/mov.c
---- ffmpeg-5.1.7.old/libavformat/mov.c	2025-10-27 11:12:10.134331504 +0100
-+++ ffmpeg-5.1.7/libavformat/mov.c	2025-10-27 11:15:10.238064924 +0100
+diff -Naur ffmpeg-5.1.11.old/libavformat/mov.c ffmpeg-5.1.11/libavformat/mov.c
+--- ffmpeg-5.1.11.old/libavformat/mov.c	2026-12-04 19:00:33.000000000 +0100
++++ ffmpeg-5.1.11/libavformat/mov.c	2026-12-09 09:37:53.640402178 +0100
 @@ -54,6 +54,7 @@
  #include "libavcodec/mpegaudiodecheader.h"
  #include "libavcodec/mlp_parse.h"
@@ -2187,9 +2169,9 @@ diff -Naur ffmpeg-5.1.7.old/libavformat/mov.c ffmpeg-5.1.7/libavformat/mov.c
          }
      }
  
-diff -Naur ffmpeg-5.1.7.old/libavformat/movenc.c ffmpeg-5.1.7/libavformat/movenc.c
---- ffmpeg-5.1.7.old/libavformat/movenc.c	2025-10-27 11:12:10.176331924 +0100
-+++ ffmpeg-5.1.7/libavformat/movenc.c	2025-10-27 11:15:10.239502945 +0100
+diff -Naur ffmpeg-5.1.11.old/libavformat/movenc.c ffmpeg-5.1.11/libavformat/movenc.c
+--- ffmpeg-5.1.11.old/libavformat/movenc.c	2026-12-04 19:00:33.000000000 +0100
++++ ffmpeg-5.1.11/libavformat/movenc.c	2026-12-09 09:37:53.647402293 +0100
 @@ -28,6 +28,7 @@
  
  #include "movenc.h"
@@ -2198,7 +2180,7 @@ diff -Naur ffmpeg-5.1.7.old/libavformat/movenc.c ffmpeg-5.1.7/libavformat/movenc
  #include "avio_internal.h"
  #include "dovi_isom.h"
  #include "riff.h"
-@@ -3546,6 +3547,43 @@
+@@ -3548,6 +3549,43 @@
      return len + 24;
  }
  
@@ -2242,7 +2224,7 @@ diff -Naur ffmpeg-5.1.7.old/libavformat/movenc.c ffmpeg-5.1.7/libavformat/movenc
  static int mov_write_track_metadata(AVIOContext *pb, AVStream *st,
                                      const char *tag, const char *str)
  {
-@@ -3620,8 +3658,23 @@
+@@ -3622,8 +3660,23 @@
      if (ret < 0)
          return ret;
  
@@ -2267,7 +2249,7 @@ diff -Naur ffmpeg-5.1.7.old/libavformat/movenc.c ffmpeg-5.1.7/libavformat/movenc
  
      if (mov->mode & MODE_MP4) {
          if ((ret = mov_write_track_kinds(pb_buf, st)) < 0)
-@@ -4216,35 +4269,6 @@
+@@ -4218,35 +4271,6 @@
      return 0;
  }
  
@@ -2303,7 +2285,7 @@ diff -Naur ffmpeg-5.1.7.old/libavformat/movenc.c ffmpeg-5.1.7/libavformat/movenc
  static int mov_write_chpl_tag(AVIOContext *pb, AVFormatContext *s)
  {
      int64_t pos = avio_tell(pb);
-@@ -4283,14 +4307,14 @@
+@@ -4285,14 +4309,14 @@
          return ret;
  
      if (mov->mode & MODE_3GP) {
@@ -2326,7 +2308,7 @@ diff -Naur ffmpeg-5.1.7.old/libavformat/movenc.c ffmpeg-5.1.7/libavformat/movenc
          mov_write_loci_tag(s, pb_buf);
      } else if (mov->mode == MODE_MOV && !(mov->flags & FF_MOV_FLAG_USE_MDTA)) { // the title field breaks gtkpod with mp4 and my suspicion is that stuff is not valid in mp4
          mov_write_string_metadata(s, pb_buf, "\251ART", "artist",      0);
-@@ -7160,7 +7184,6 @@
+@@ -7172,7 +7196,6 @@
                  }
              }
              if (track->par->codec_id == AV_CODEC_ID_FLAC ||
@@ -2334,9 +2316,9 @@ diff -Naur ffmpeg-5.1.7.old/libavformat/movenc.c ffmpeg-5.1.7/libavformat/movenc
                  track->par->codec_id == AV_CODEC_ID_OPUS) {
                  if (track->mode != MODE_MP4) {
                      av_log(s, AV_LOG_ERROR, "%s only supported in MP4.\n", avcodec_get_name(track->par->codec_id));
-diff -Naur ffmpeg-5.1.7.old/libavutil/hwcontext_opencl.c ffmpeg-5.1.7/libavutil/hwcontext_opencl.c
---- ffmpeg-5.1.7.old/libavutil/hwcontext_opencl.c	2025-10-27 11:12:10.053330695 +0100
-+++ ffmpeg-5.1.7/libavutil/hwcontext_opencl.c	2025-10-27 11:15:10.240694291 +0100
+diff -Naur ffmpeg-5.1.11.old/libavutil/hwcontext_opencl.c ffmpeg-5.1.11/libavutil/hwcontext_opencl.c
+--- ffmpeg-5.1.11.old/libavutil/hwcontext_opencl.c	2026-12-04 19:00:33.000000000 +0100
++++ ffmpeg-5.1.11/libavutil/hwcontext_opencl.c	2026-12-09 09:37:53.648045801 +0100
 @@ -47,7 +47,7 @@
  
  #if HAVE_OPENCL_VAAPI_INTEL_MEDIA
@@ -2346,9 +2328,9 @@ diff -Naur ffmpeg-5.1.7.old/libavutil/hwcontext_opencl.c ffmpeg-5.1.7/libavutil/
  #endif
  #include <va/va.h>
  #include <CL/cl_va_api_media_sharing_intel.h>
-diff -Naur ffmpeg-5.1.7.old/libavutil/hwcontext_qsv.c ffmpeg-5.1.7/libavutil/hwcontext_qsv.c
---- ffmpeg-5.1.7.old/libavutil/hwcontext_qsv.c	2025-10-27 11:12:10.040330565 +0100
-+++ ffmpeg-5.1.7/libavutil/hwcontext_qsv.c	2025-10-27 11:15:10.241482126 +0100
+diff -Naur ffmpeg-5.1.11.old/libavutil/hwcontext_qsv.c ffmpeg-5.1.11/libavutil/hwcontext_qsv.c
+--- ffmpeg-5.1.11.old/libavutil/hwcontext_qsv.c	2026-12-04 19:00:33.000000000 +0100
++++ ffmpeg-5.1.11/libavutil/hwcontext_qsv.c	2026-12-09 09:37:53.651486443 +0100
 @@ -20,7 +20,7 @@
  #include <stdint.h>
  #include <string.h>
@@ -3067,7 +3049,7 @@ diff -Naur ffmpeg-5.1.7.old/libavutil/hwcontext_qsv.c ffmpeg-5.1.7/libavutil/hwc
      return ret;
  }
  
-@@ -1603,6 +2065,16 @@
+@@ -1612,6 +2074,16 @@
          }
      } else if (CONFIG_VAAPI) {
          child_device_type = AV_HWDEVICE_TYPE_VAAPI;
@@ -3084,7 +3066,7 @@ diff -Naur ffmpeg-5.1.7.old/libavutil/hwcontext_qsv.c ffmpeg-5.1.7/libavutil/hwc
      } else if (CONFIG_DXVA2) {
          av_log(NULL, AV_LOG_WARNING,
                  "WARNING: defaulting child_device_type to AV_HWDEVICE_TYPE_DXVA2 for compatibility "
-@@ -1611,6 +2083,7 @@
+@@ -1620,6 +2092,7 @@
          child_device_type = AV_HWDEVICE_TYPE_DXVA2;
      } else if (CONFIG_D3D11VA) {
          child_device_type = AV_HWDEVICE_TYPE_D3D11VA;
@@ -3092,7 +3074,7 @@ diff -Naur ffmpeg-5.1.7.old/libavutil/hwcontext_qsv.c ffmpeg-5.1.7/libavutil/hwc
      } else {
          av_log(ctx, AV_LOG_ERROR, "No supported child device type is enabled\n");
          return AVERROR(ENOSYS);
-@@ -1637,6 +2110,13 @@
+@@ -1646,6 +2119,13 @@
  #endif
  #if CONFIG_DXVA2
      case AV_HWDEVICE_TYPE_DXVA2:
@@ -3106,9 +3088,9 @@ diff -Naur ffmpeg-5.1.7.old/libavutil/hwcontext_qsv.c ffmpeg-5.1.7/libavutil/hwc
          break;
  #endif
      default:
-diff -Naur ffmpeg-5.1.7.old/libavutil/hwcontext_qsv.h ffmpeg-5.1.7/libavutil/hwcontext_qsv.h
---- ffmpeg-5.1.7.old/libavutil/hwcontext_qsv.h	2025-10-27 11:12:10.066330825 +0100
-+++ ffmpeg-5.1.7/libavutil/hwcontext_qsv.h	2025-10-27 11:15:10.242537636 +0100
+diff -Naur ffmpeg-5.1.11.old/libavutil/hwcontext_qsv.h ffmpeg-5.1.11/libavutil/hwcontext_qsv.h
+--- ffmpeg-5.1.11.old/libavutil/hwcontext_qsv.h	2026-12-04 19:00:29.000000000 +0100
++++ ffmpeg-5.1.11/libavutil/hwcontext_qsv.h	2026-12-09 09:37:53.652011293 +0100
 @@ -19,7 +19,7 @@
  #ifndef AVUTIL_HWCONTEXT_QSV_H
  #define AVUTIL_HWCONTEXT_QSV_H
@@ -3136,9 +3118,9 @@ diff -Naur ffmpeg-5.1.7.old/libavutil/hwcontext_qsv.h ffmpeg-5.1.7/libavutil/hwc
  } AVQSVDeviceContext;
  
  /**
-diff -Naur ffmpeg-5.1.7.old/libavutil/hwcontext_vaapi.c ffmpeg-5.1.7/libavutil/hwcontext_vaapi.c
---- ffmpeg-5.1.7.old/libavutil/hwcontext_vaapi.c	2025-10-27 11:12:10.041527572 +0100
-+++ ffmpeg-5.1.7/libavutil/hwcontext_vaapi.c	2025-10-27 11:15:10.242681036 +0100
+diff -Naur ffmpeg-5.1.11.old/libavutil/hwcontext_vaapi.c ffmpeg-5.1.11/libavutil/hwcontext_vaapi.c
+--- ffmpeg-5.1.11.old/libavutil/hwcontext_vaapi.c	2026-12-04 19:00:33.000000000 +0100
++++ ffmpeg-5.1.11/libavutil/hwcontext_vaapi.c	2026-12-09 09:37:53.652275492 +0100
 @@ -1620,6 +1620,7 @@
  static int vaapi_device_create(AVHWDeviceContext *ctx, const char *device,
                                 AVDictionary *opts, int flags)
@@ -3147,10 +3129,10 @@ diff -Naur ffmpeg-5.1.7.old/libavutil/hwcontext_vaapi.c ffmpeg-5.1.7/libavutil/h
      VAAPIDevicePriv *priv;
      VADisplay display = NULL;
      const AVDictionaryEntry *ent;
-diff -Naur ffmpeg-5.1.7.old/libswscale/swscale_unscaled.c ffmpeg-5.1.7/libswscale/swscale_unscaled.c
---- ffmpeg-5.1.7.old/libswscale/swscale_unscaled.c	2025-10-27 11:12:09.916329326 +0100
-+++ ffmpeg-5.1.7/libswscale/swscale_unscaled.c	2025-10-27 11:15:10.243160019 +0100
-@@ -297,7 +297,7 @@
+diff -Naur ffmpeg-5.1.11.old/libswscale/swscale_unscaled.c ffmpeg-5.1.11/libswscale/swscale_unscaled.c
+--- ffmpeg-5.1.11.old/libswscale/swscale_unscaled.c	2026-12-04 19:00:33.000000000 +0100
++++ ffmpeg-5.1.11/libswscale/swscale_unscaled.c	2026-12-09 09:37:53.655402425 +0100
+@@ -302,7 +302,7 @@
          const uint8_t *tsrc0 = src[0];
          for (x = c->srcW; x > 0; x--) {
              t = *tsrc0++;
@@ -3159,7 +3141,7 @@ diff -Naur ffmpeg-5.1.7.old/libswscale/swscale_unscaled.c ffmpeg-5.1.7/libswscal
          }
          src[0] += srcStride[0];
          dstY += dstStride[0] / 2;
-@@ -308,9 +308,9 @@
+@@ -313,9 +313,9 @@
              const uint8_t *tsrc2 = src[2];
              for (x = c->srcW / 2; x > 0; x--) {
                  t = *tsrc1++;

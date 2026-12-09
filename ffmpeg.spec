@@ -11,8 +11,8 @@
 
 Summary:        A complete solution to record, convert and stream audio and video
 Name:           ffmpeg
-Version:        5.1.10
-Release:        2%{?dist}
+Version:        5.1.11
+Release:        1%{?dist}
 License:        LGPLv3+
 URL:            http://%{name}.org/
 Epoch:          1
@@ -25,16 +25,11 @@ Patch0:         %{name}-svt-vp9.patch
 Patch1:         %{name}-svt-hevc.patch
 # https://framagit.org/tytan652/ffmpeg-ndi-patch
 Patch2:         %{name}-ndi.patch
-# https://git.ffmpeg.org/gitweb/ffmpeg.git/commit/9212b53ed5b2f7346036936d500e7954190fb08b
-# https://git.ffmpeg.org/gitweb/ffmpeg.git/commit/1ebb0e43f9a15a12cd94db44e4bc5424f8a5b0c9
-Patch3:         %{name}-nvenc.patch
 # https://bugzilla.redhat.com/show_bug.cgi?id=2240127
 # Reference: https://crbug.com/1306560
 Patch4:         %{name}-chromium.patch
 # https://github.com/HandBrake/HandBrake/tree/b94291a97d0587ba1ce23a87f6987ec78248ec8c
 Patch5:         %{name}-HandBrake.patch
-# https://git.ffmpeg.org/gitweb/ffmpeg.git/commitdiff/f8a300c6739ea2ca648579d7faf3ae9811b9f19a
-Patch6:         %{name}-cuda-13.patch
 
 BuildRequires:  AMF-devel
 BuildRequires:  bzip2-devel
@@ -652,6 +647,10 @@ mv doc/*.html doc/html
 %{_mandir}/man3/libswscale.3*
 
 %changelog
+* Wed Dec 09 2026 Simone Caronni <negativo17@gmail.com> - 1:5.1.11-1
+- Update to 5.1.11.
+- Drop NVENC and CUDA 13 patches, now included upstream.
+
 * Tue Oct 13 2026 Simone Caronni <negativo17@gmail.com> - 1:5.1.10-2
 - Rebuild for downgraded nv-codec-headers.
 
