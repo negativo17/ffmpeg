@@ -21,8 +21,8 @@
 
 Summary:        A complete solution to record, convert and stream audio and video
 Name:           ffmpeg
-Version:        7.1.5
-Release:        4%{?dist}
+Version:        7.1.6
+Release:        1%{?dist}
 License:        LGPLv3+
 URL:            http://%{name}.org/
 Epoch:          1
@@ -703,6 +703,10 @@ mv doc/*.html doc/html
 %{_mandir}/man3/libswscale.3*
 
 %changelog
+* Wed Dec 09 2026 Simone Caronni <negativo17@gmail.com> - 1:7.1.6-1
+- Update to 7.1.6.
+- Drop HandBrake PGS cropping patch, HandBrake dropped it with FFmpeg 9.0.
+
 * Tue Oct 13 2026 Simone Caronni <negativo17@gmail.com> - 1:7.1.5-4
 - Rebuild for downgraded nv-codec-headers.
 
