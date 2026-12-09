@@ -1,6 +1,6 @@
-diff -Naur ffmpeg-9.0.2.old/configure ffmpeg-9.0.2/configure
---- ffmpeg-9.0.2.old/configure	2026-09-26 19:12:22.372555801 +0200
-+++ ffmpeg-9.0.2/configure	2026-09-26 19:12:22.532068165 +0200
+diff -Naur ffmpeg-9.0.3.old/configure ffmpeg-9.0.3/configure
+--- ffmpeg-9.0.3.old/configure	2026-12-09 09:08:30.058971236 +0100
++++ ffmpeg-9.0.3/configure	2026-12-09 09:08:30.231360563 +0100
 @@ -5058,7 +5058,7 @@
  
  if enabled cuda_nvcc; then

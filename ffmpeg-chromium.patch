@@ -1,6 +1,6 @@
-diff -Naur ffmpeg-9.0.2.old/libavformat/avformat.h ffmpeg-9.0.2/libavformat/avformat.h
---- ffmpeg-9.0.2.old/libavformat/avformat.h	2026-09-26 19:12:21.647296173 +0200
-+++ ffmpeg-9.0.2/libavformat/avformat.h	2026-09-26 19:12:22.375535588 +0200
+diff -Naur ffmpeg-9.0.3.old/libavformat/avformat.h ffmpeg-9.0.3/libavformat/avformat.h
+--- ffmpeg-9.0.3.old/libavformat/avformat.h	2026-11-28 05:29:03.000000000 +0100
++++ ffmpeg-9.0.3/libavformat/avformat.h	2026-12-09 09:08:30.066178851 +0100
 @@ -1229,6 +1229,10 @@
  
  struct AVCodecParserContext *av_stream_get_parser(const AVStream *s);
@@ -12,9 +12,9 @@ diff -Naur ffmpeg-9.0.2.old/libavformat/avformat.h ffmpeg-9.0.2/libavformat/avfo
  #define AV_PROGRAM_RUNNING 1
  
  /**
-diff -Naur ffmpeg-9.0.2.old/libavformat/utils.c ffmpeg-9.0.2/libavformat/utils.c
---- ffmpeg-9.0.2.old/libavformat/utils.c	2026-09-26 19:12:21.648296188 +0200
-+++ ffmpeg-9.0.2/libavformat/utils.c	2026-09-26 19:12:22.376153673 +0200
+diff -Naur ffmpeg-9.0.3.old/libavformat/utils.c ffmpeg-9.0.3/libavformat/utils.c
+--- ffmpeg-9.0.3.old/libavformat/utils.c	2026-11-28 05:28:37.000000000 +0100
++++ ffmpeg-9.0.3/libavformat/utils.c	2026-12-09 09:08:30.067410355 +0100
 @@ -51,6 +51,13 @@
   * various utility functions for use within FFmpeg
   */

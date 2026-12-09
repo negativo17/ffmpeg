@@ -27,8 +27,8 @@
 
 Summary:        A complete solution to record, convert and stream audio and video
 Name:           ffmpeg
-Version:        9.0.2
-Release:        3%{?dist}
+Version:        9.0.3
+Release:        1%{?dist}
 License:        LGPLv3+
 URL:            http://%{name}.org/
 Epoch:          1
@@ -37,7 +37,7 @@ Source0:        http://%{name}.org/releases/%{name}-%{version}.tar.xz
 
 # https://github.com/OpenVisualCloud/SVT-VP9/tree/master/ffmpeg_plugin
 Patch0:         %{name}-svt-vp9.patch
-# https://github.com/HandBrake/HandBrake/tree/964dd76979fa4efa34fea286a26a6773d6ddff91
+# https://github.com/HandBrake/HandBrake/tree/a158f83524ab46915ef5768d4a3cf8723378fbdd
 Patch1:         %{name}-HandBrake.patch
 # https://bugzilla.redhat.com/show_bug.cgi?id=2240127
 # Reference: https://crbug.com/1306560
@@ -47,8 +47,6 @@ Patch3:         %{name}-nvcc.patch
 # https://bugzilla.redhat.com/show_bug.cgi?id=2345698
 # Currently set at 0, be changed every time vapoursynth changes ABI:
 Patch7:         %{name}-vapoursynth-script-soname.patch
-# Fix build with openapv 1.1+:
-Patch8:         https://code.ffmpeg.org/FFmpeg/FFmpeg/commit/c54710db21c1827dbc3e47658a562525af0fe528.patch
 
 BuildRequires:  AMF-devel >= 1.4.28
 BuildRequires:  bzip2-devel
@@ -697,6 +695,10 @@ mv doc/*.html doc/html
 %{_mandir}/man3/libswscale.3*
 
 %changelog
+* Wed Dec 09 2026 Simone Caronni <negativo17@gmail.com> - 1:9.0.3-1
+- Update to 9.0.3.
+- Update HandBrake patches.
+
 * Wed Nov 18 2026 Simone Caronni <negativo17@gmail.com> - 1:9.0.2-3
 - Rebuild for updated dependencies.
 
