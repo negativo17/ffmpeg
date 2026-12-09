@@ -1,7 +1,7 @@
-diff -Naur ffmpeg-7.1.4.old/configure ffmpeg-7.1.4/configure
---- ffmpeg-7.1.4.old/configure	2026-05-05 08:18:38.186272526 +0200
-+++ ffmpeg-7.1.4/configure	2026-05-05 08:18:38.317328604 +0200
-@@ -6766,7 +6766,7 @@
+diff -Naur ffmpeg-7.1.6.old/configure ffmpeg-7.1.6/configure
+--- ffmpeg-7.1.6.old/configure	2026-12-09 09:34:54.740997543 +0100
++++ ffmpeg-7.1.6/configure	2026-12-09 09:34:54.889380362 +0100
+@@ -6770,7 +6770,7 @@
      nvccflags=$nvccflags_default
  fi
  
