@@ -27,7 +27,7 @@
 
 Summary:        A complete solution to record, convert and stream audio and video
 Name:           ffmpeg
-Version:        9.0.3
+Version:        9.1
 Release:        1%{?dist}
 License:        LGPLv3+
 URL:            http://%{name}.org/
@@ -37,7 +37,7 @@ Source0:        http://%{name}.org/releases/%{name}-%{version}.tar.xz
 
 # https://github.com/OpenVisualCloud/SVT-VP9/tree/master/ffmpeg_plugin
 Patch0:         %{name}-svt-vp9.patch
-# https://github.com/HandBrake/HandBrake/tree/a158f83524ab46915ef5768d4a3cf8723378fbdd
+# https://github.com/HandBrake/HandBrake/tree/d565485a636f021ae0807b0fa9ad765feac35bd3
 Patch1:         %{name}-HandBrake.patch
 # https://bugzilla.redhat.com/show_bug.cgi?id=2240127
 # Reference: https://crbug.com/1306560
@@ -49,6 +49,7 @@ Patch3:         %{name}-nvcc.patch
 Patch7:         %{name}-vapoursynth-script-soname.patch
 
 BuildRequires:  AMF-devel >= 1.4.28
+BuildRequires:  astc-encoder-devel >= 5.7.1-2
 BuildRequires:  bzip2-devel
 BuildRequires:  codec2-devel
 BuildRequires:  decklink-devel >= 14.2
@@ -73,7 +74,6 @@ BuildRequires:  libquirc-devel
 BuildRequires:  libtheora-devel
 BuildRequires:  libvdpau-devel
 BuildRequires:  libxavs-devel
-BuildRequires:  mesa-libGL-devel
 BuildRequires:  nasm
 BuildRequires:  ocl-icd-devel
 BuildRequires:  openal-soft-devel
@@ -97,6 +97,7 @@ BuildRequires:  pkgconfig(dav1d) >= 0.5.0
 BuildRequires:  pkgconfig(davs2) >= 1.6.0
 BuildRequires:  pkgconfig(dvdnav) >= 6.1.1
 BuildRequires:  pkgconfig(fdk-aac)
+BuildRequires:  pkgconfig(fdk-xhe-aac)
 BuildRequires:  pkgconfig(fontconfig)
 BuildRequires:  pkgconfig(freetype2)
 BuildRequires:  pkgconfig(fribidi)
@@ -113,6 +114,7 @@ BuildRequires:  pkgconfig(libass) >= 0.11.0
 BuildRequires:  pkgconfig(libbluray)
 BuildRequires:  pkgconfig(libbs2b)
 BuildRequires:  pkgconfig(libcdio_paranoia)
+BuildRequires:  pkgconfig(libcurl) >= 7.88.0
 BuildRequires:  pkgconfig(libdc1394-2)
 BuildRequires:  pkgconfig(libdrm)
 BuildRequires:  pkgconfig(libgme)
@@ -455,11 +457,13 @@ This subpackage contains the headers for FFmpeg libswscale.
     --enable-libaribb24 \
     --enable-libaribcaption \
     --enable-libass \
+    --enable-libastcenc \
     --enable-libbluray \
     --enable-libbs2b \
     --enable-libcaca \
     --enable-libcdio \
     --enable-libcodec2 \
+    --enable-libcurl \
     --enable-libdav1d \
     --enable-libdavs2 \
     --enable-libdc1394 \
@@ -467,6 +471,7 @@ This subpackage contains the headers for FFmpeg libswscale.
     --enable-libdvdnav \
     --enable-libdvdread \
     --enable-libfdk-aac \
+    --enable-libfdk-xhe-aac \
     --enable-libfontconfig \
     --enable-libfreetype \
     --enable-libfribidi \
@@ -553,7 +558,6 @@ This subpackage contains the headers for FFmpeg libswscale.
     --enable-manpages \
     --enable-openal \
     --enable-opencl \
-    --enable-opengl \
     --enable-openssl \
     --enable-sdl2 \
     --enable-shared \
@@ -695,6 +699,12 @@ mv doc/*.html doc/html
 %{_mandir}/man3/libswscale.3*
 
 %changelog
+* Tue Dec 29 2026 Simone Caronni <negativo17@gmail.com> - 1:9.1-1
+- Update to 9.1.
+- Update HandBrake patches to 1.12.0.
+- Enable libcurl, ASTC and xHE-AAC encoding.
+- Drop removed OpenGL output.
+
 * Wed Dec 09 2026 Simone Caronni <negativo17@gmail.com> - 1:9.0.3-1
 - Update to 9.0.3.
 - Update HandBrake patches.

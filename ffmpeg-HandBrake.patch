@@ -1,7 +1,43 @@
-diff -Naur ffmpeg-9.0.3.old/libavcodec/amfdec.c ffmpeg-9.0.3/libavcodec/amfdec.c
---- ffmpeg-9.0.3.old/libavcodec/amfdec.c	2026-11-20 01:01:40.000000000 +0100
-+++ ffmpeg-9.0.3/libavcodec/amfdec.c	2026-12-09 09:13:30.748203528 +0100
-@@ -514,6 +514,18 @@
+diff -Naur ffmpeg-9.1.old/libavcodec/amfdec.c ffmpeg-9.1/libavcodec/amfdec.c
+--- ffmpeg-9.1.old/libavcodec/amfdec.c	2026-12-29 19:30:30.087574054 +0100
++++ ffmpeg-9.1/libavcodec/amfdec.c	2026-12-29 19:30:33.704551903 +0100
+@@ -75,6 +75,7 @@
+     AMFDecoderContext     *ctx = avctx->priv_data;
+     AVHWDeviceContext     *hw_device_ctx = (AVHWDeviceContext*)ctx->device_ctx_ref->data;
+     AVAMFDeviceContext    *amf_device_ctx = (AVAMFDeviceContext*)hw_device_ctx->hwctx;
++    AMFCaps                 *caps = NULL;
+     const wchar_t           *codec_id = NULL;
+     AMF_RESULT              res;
+     AMFBuffer               *buffer;
+@@ -83,6 +84,7 @@
+     // way-around for older drivers that don't support dynamic bitness detection -
+     // define HEVC and VP9 10-bit based on container info
+     int                     no_bitness_detect = amf_legacy_driver_no_bitness_detect(amf_device_ctx);
++    int                     unsupported = 0;
+ 
+     ctx->drain = 0;
+     ctx->resolution_changed = 0;
+@@ -116,6 +118,19 @@
+     res = amf_device_ctx->factory->pVtbl->CreateComponent(amf_device_ctx->factory, amf_device_ctx->context, codec_id, &ctx->decoder);
+     AMF_RETURN_IF_FALSE(ctx, res == AMF_OK, AVERROR_ENCODER_NOT_FOUND, "CreateComponent(%ls) failed with error %d\n", codec_id, res);
+ 
++    res = ctx->decoder->pVtbl->GetCaps(ctx->decoder, &caps);
++    if (res == AMF_OK && caps)
++        unsupported = caps->pVtbl->GetAccelerationType(caps) == AMF_ACCEL_NOT_SUPPORTED;
++    if (caps)
++        caps->pVtbl->Release(caps);
++
++    if (unsupported || res == AMF_FAIL) {
++        av_log(avctx, AV_LOG_ERROR, "AMF cannot use %s decoding\n", avctx->codec->name);
++        ctx->decoder->pVtbl->Release(ctx->decoder);
++        ctx->decoder = NULL;
++        return AVERROR(EINVAL);
++    }
++
+     // Color Metadata
+     /// Color Range (Support for older Drivers)
+     if (avctx->color_range == AVCOL_RANGE_JPEG) {
+@@ -514,6 +529,18 @@
      if (avctx->hw_device_ctx && ((AVHWDeviceContext*)avctx->hw_device_ctx->data)->type == AV_HWDEVICE_TYPE_AMF) {
          // prepare frame similar to  ff_get_buffer(avctx, frame, AV_GET_BUFFER_FLAG_REF);
  
@@ -20,7 +56,7 @@ diff -Naur ffmpeg-9.0.3.old/libavcodec/amfdec.c ffmpeg-9.0.3/libavcodec/amfdec.c
          ret = ff_decode_frame_props(avctx, frame);
          if (ret < 0)
              return ret;
-@@ -577,6 +589,25 @@
+@@ -577,6 +604,25 @@
      return 0;
  }
  
@@ -46,7 +82,7 @@ diff -Naur ffmpeg-9.0.3.old/libavcodec/amfdec.c ffmpeg-9.0.3/libavcodec/amfdec.c
  static AMF_RESULT amf_receive_frame(AVCodecContext *avctx, AVFrame *frame)
  {
      AMFDecoderContext *ctx = avctx->priv_data;
-@@ -599,6 +630,9 @@
+@@ -599,6 +645,9 @@
          data_out = NULL;
      }
  
@@ -56,7 +92,7 @@ diff -Naur ffmpeg-9.0.3.old/libavcodec/amfdec.c ffmpeg-9.0.3/libavcodec/amfdec.c
      ret = amf_amfsurface_to_avframe(avctx, surface, frame);
      AMF_GOTO_FAIL_IF_FALSE(avctx, ret >= 0, AMF_FAIL, "Failed to convert AMFSurface to AVFrame = %d\n", ret);
      return AMF_OK;
-@@ -654,25 +688,6 @@
+@@ -654,25 +703,6 @@
      return amf_update_buffer_properties(avctx, buf, pkt);
  }
  
@@ -82,7 +118,7 @@ diff -Naur ffmpeg-9.0.3.old/libavcodec/amfdec.c ffmpeg-9.0.3/libavcodec/amfdec.c
  static int amf_decode_frame(AVCodecContext *avctx, struct AVFrame *frame)
  {
      AMFDecoderContext *ctx = avctx->priv_data;
-@@ -736,8 +751,6 @@
+@@ -736,8 +766,6 @@
      res = amf_receive_frame(avctx, frame);
      if (res == AMF_OK) {
          got_frame = 1;
@@ -91,9 +127,9 @@ diff -Naur ffmpeg-9.0.3.old/libavcodec/amfdec.c ffmpeg-9.0.3/libavcodec/amfdec.c
      } else if (res == AMF_REPEAT)
          // decoder has no output yet
          res = AMF_OK;
-diff -Naur ffmpeg-9.0.3.old/libavcodec/amfenc.c ffmpeg-9.0.3/libavcodec/amfenc.c
---- ffmpeg-9.0.3.old/libavcodec/amfenc.c	2026-11-28 05:28:37.000000000 +0100
-+++ ffmpeg-9.0.3/libavcodec/amfenc.c	2026-12-09 09:13:30.736359301 +0100
+diff -Naur ffmpeg-9.1.old/libavcodec/amfenc.c ffmpeg-9.1/libavcodec/amfenc.c
+--- ffmpeg-9.1.old/libavcodec/amfenc.c	2026-12-29 19:30:30.087574054 +0100
++++ ffmpeg-9.1/libavcodec/amfenc.c	2026-12-29 19:30:33.684949473 +0100
 @@ -119,10 +119,6 @@
      else
          pix_fmt = avctx->pix_fmt;
@@ -105,9 +141,9 @@ diff -Naur ffmpeg-9.0.3.old/libavcodec/amfenc.c ffmpeg-9.0.3/libavcodec/amfenc.c
      ctx->format = av_av_to_amf_format(pix_fmt);
      AMF_RETURN_IF_FALSE(ctx, ctx->format != AMF_SURFACE_UNKNOWN, AVERROR(EINVAL),
                          "Format %s is not supported\n", av_get_pix_fmt_name(pix_fmt));
-diff -Naur ffmpeg-9.0.3.old/libavcodec/ccaption_dec.c ffmpeg-9.0.3/libavcodec/ccaption_dec.c
---- ffmpeg-9.0.3.old/libavcodec/ccaption_dec.c	2026-08-04 00:14:47.000000000 +0200
-+++ ffmpeg-9.0.3/libavcodec/ccaption_dec.c	2026-12-09 09:13:30.694316983 +0100
+diff -Naur ffmpeg-9.1.old/libavcodec/ccaption_dec.c ffmpeg-9.1/libavcodec/ccaption_dec.c
+--- ffmpeg-9.1.old/libavcodec/ccaption_dec.c	2026-12-29 19:30:30.245574964 +0100
++++ ffmpeg-9.1/libavcodec/ccaption_dec.c	2026-12-29 19:30:33.651401186 +0100
 @@ -893,12 +893,13 @@
  
          if (ctx->buffer[bidx].str[0] || ctx->real_time) {
@@ -126,9 +162,9 @@ diff -Naur ffmpeg-9.0.3.old/libavcodec/ccaption_dec.c ffmpeg-9.0.3/libavcodec/cc
              else
                  sub->end_display_time = -1;
              ret = ff_ass_add_rect2(sub, ctx->buffer[bidx].str, ctx->readorder++, 0, NULL, NULL, &nb_rect_allocated);
-diff -Naur ffmpeg-9.0.3.old/libavcodec/dvdsubdec.c ffmpeg-9.0.3/libavcodec/dvdsubdec.c
---- ffmpeg-9.0.3.old/libavcodec/dvdsubdec.c	2026-08-04 00:14:47.000000000 +0200
-+++ ffmpeg-9.0.3/libavcodec/dvdsubdec.c	2026-12-09 09:13:30.690222645 +0100
+diff -Naur ffmpeg-9.1.old/libavcodec/dvdsubdec.c ffmpeg-9.1/libavcodec/dvdsubdec.c
+--- ffmpeg-9.1.old/libavcodec/dvdsubdec.c	2026-12-29 19:30:30.004573576 +0100
++++ ffmpeg-9.1/libavcodec/dvdsubdec.c	2026-12-29 19:30:33.647462249 +0100
 @@ -45,6 +45,8 @@
    int      buf_size;
    int      forced_subs_only;
@@ -243,9 +279,9 @@ diff -Naur ffmpeg-9.0.3.old/libavcodec/dvdsubdec.c ffmpeg-9.0.3/libavcodec/dvdsu
      { NULL }
  };
  static const AVClass dvdsub_class = {
-diff -Naur ffmpeg-9.0.3.old/libavcodec/itut35.c ffmpeg-9.0.3/libavcodec/itut35.c
---- ffmpeg-9.0.3.old/libavcodec/itut35.c	2026-11-20 01:01:40.000000000 +0100
-+++ ffmpeg-9.0.3/libavcodec/itut35.c	2026-12-09 09:13:30.702386816 +0100
+diff -Naur ffmpeg-9.1.old/libavcodec/itut35.c ffmpeg-9.1/libavcodec/itut35.c
+--- ffmpeg-9.1.old/libavcodec/itut35.c	2026-12-29 19:30:30.236574912 +0100
++++ ffmpeg-9.1/libavcodec/itut35.c	2026-12-29 19:30:33.659846220 +0100
 @@ -355,6 +355,9 @@
      }
  
@@ -279,9 +315,583 @@ diff -Naur ffmpeg-9.0.3.old/libavcodec/itut35.c ffmpeg-9.0.3/libavcodec/itut35.c
      }
  
      if (metadata.hdr_smpte2094_app5) {
-diff -Naur ffmpeg-9.0.3.old/libavcodec/qsvenc_av1.c ffmpeg-9.0.3/libavcodec/qsvenc_av1.c
---- ffmpeg-9.0.3.old/libavcodec/qsvenc_av1.c	2026-08-04 00:14:47.000000000 +0200
-+++ ffmpeg-9.0.3/libavcodec/qsvenc_av1.c	2026-12-09 09:13:30.710602784 +0100
+diff -Naur ffmpeg-9.1.old/libavcodec/pgssubdec.c ffmpeg-9.1/libavcodec/pgssubdec.c
+--- ffmpeg-9.1.old/libavcodec/pgssubdec.c	2026-12-29 19:30:30.021573674 +0100
++++ ffmpeg-9.1/libavcodec/pgssubdec.c	2026-12-29 19:30:33.701043939 +0100
+@@ -35,9 +35,11 @@
+ #include "libavutil/opt.h"
+ 
+ #define RGBA(r,g,b,a) (((unsigned)(a) << 24) | ((r) << 16) | ((g) << 8) | (b))
+-#define MAX_EPOCH_PALETTES 8   // Max 8 allowed per PGS epoch
+-#define MAX_EPOCH_OBJECTS  64  // Max 64 allowed per PGS epoch
+-#define MAX_OBJECT_REFS    2   // Max objects per display set
++#define MAX_EPOCH_PALETTES 8    // Max 8 allowed per PGS epoch
++#define MAX_EPOCH_OBJECTS  64   // Max 64 allowed per PGS epoch
++#define MAX_OBJECT_REFS    2    // Max objects per display set
++#define MAX_OBJECT_WH      4096 // Max object width and height
++#define PG_OBJ_BUFFER_SIZE (4 << 20) // PG Object Buffer is 4 MiB
+ 
+ enum SegmentType {
+     PALETTE_SEGMENT      = 0x14,
+@@ -48,46 +50,49 @@
+ };
+ 
+ typedef struct PGSSubObjectRef {
+-    int     id;
+-    int     window_id;
+-    uint8_t composition_flag;
+-    int     x;
+-    int     y;
+-    int     crop_x;
+-    int     crop_y;
+-    int     crop_w;
+-    int     crop_h;
++    uint16_t id;
++    uint8_t  window_id;
++    uint8_t  composition_flag;
++    uint16_t x;
++    uint16_t y;
++    uint16_t crop_x;
++    uint16_t crop_y;
++    uint16_t crop_w;
++    uint16_t crop_h;
+ } PGSSubObjectRef;
+ 
+ typedef struct PGSSubPresentation {
+-    int id_number;
+-    int palette_id;
+-    int object_count;
++    uint8_t         palette_id;
++    uint8_t         object_count;
+     PGSSubObjectRef objects[MAX_OBJECT_REFS];
+-    int64_t pts;
++    int64_t         pts;
+ } PGSSubPresentation;
+ 
+ typedef struct PGSSubObject {
+-    int          id;
+-    int          w;
+-    int          h;
+-    uint8_t      *rle;
+-    unsigned int rle_buffer_size, rle_data_len;
+-    unsigned int rle_remaining_len;
++    uint16_t  id;
++    uint16_t  w;
++    uint16_t  h;
++    uint8_t   *rle;
++    uint8_t   *bitmap;
++    uint32_t  rle_buffer_size;
++    uint32_t  rle_data_len;
++    uint32_t  rle_remaining_len;
++    uint32_t  bitmap_buffer_size;
++    uint32_t  bitmap_size;
+ } PGSSubObject;
+ 
+ typedef struct PGSSubObjects {
+-    int          count;
++    uint8_t      count;
+     PGSSubObject object[MAX_EPOCH_OBJECTS];
+ } PGSSubObjects;
+ 
+ typedef struct PGSSubPalette {
+-    int         id;
+-    uint32_t    clut[256];
++    uint8_t     id;
++    uint32_t    clut[AVPALETTE_COUNT];
+ } PGSSubPalette;
+ 
+ typedef struct PGSSubPalettes {
+-    int           count;
++    uint8_t       count;
+     PGSSubPalette palette[MAX_EPOCH_PALETTES];
+ } PGSSubPalettes;
+ 
+@@ -106,8 +111,11 @@
+ 
+     for (i = 0; i < ctx->objects.count; i++) {
+         av_freep(&ctx->objects.object[i].rle);
+-        ctx->objects.object[i].rle_buffer_size  = 0;
++        ctx->objects.object[i].rle_buffer_size    = 0;
+         ctx->objects.object[i].rle_remaining_len  = 0;
++        av_freep(&ctx->objects.object[i].bitmap);
++        ctx->objects.object[i].bitmap_buffer_size = 0;
++        ctx->objects.object[i].bitmap_size        = 0;
+     }
+     ctx->objects.count = 0;
+     ctx->palettes.count = 0;
+@@ -159,48 +167,51 @@
+  * @param buf pointer to the RLE data to process
+  * @param buf_size size of the RLE data to process
+  */
+-static int decode_rle(AVCodecContext *avctx, AVSubtitleRect *rect,
+-                      const uint8_t *buf, unsigned int buf_size)
++static int decode_object_rle(AVCodecContext *avctx, PGSSubObject *object)
+ {
+-    const uint8_t *rle_bitmap_end;
+-    int pixel_count, line_count;
+-
+-    rle_bitmap_end = buf + buf_size;
+-
+-    rect->data[0] = av_malloc_array(rect->w, rect->h);
++    const uint8_t *rle_buf;
++    const uint8_t *rle_end;
++    int pixel_count, line_count, bitmap_size;
++    rle_buf = object->rle;
++    rle_end = object->rle + object->rle_data_len;
++
++    bitmap_size = object->w * object->h;
++    av_fast_padded_malloc(&object->bitmap, &object->bitmap_buffer_size,
++                          bitmap_size);
+ 
+-    if (!rect->data[0])
++    if (!object->bitmap)
+         return AVERROR(ENOMEM);
+ 
+     pixel_count = 0;
+     line_count  = 0;
+ 
+-    while (buf < rle_bitmap_end && line_count < rect->h) {
++    while (rle_buf < rle_end && line_count < object->h) {
+         uint8_t flags, color;
+         int run;
+ 
+-        color = bytestream_get_byte(&buf);
++        color = bytestream_get_byte(&rle_buf);
+         run   = 1;
+ 
+         if (color == 0x00) {
+-            flags = bytestream_get_byte(&buf);
++            flags = bytestream_get_byte(&rle_buf);
+             run   = flags & 0x3f;
+             if (flags & 0x40)
+-                run = (run << 8) + bytestream_get_byte(&buf);
+-            color = flags & 0x80 ? bytestream_get_byte(&buf) : 0;
++                run = (run << 8) + bytestream_get_byte(&rle_buf);
++            color = flags & 0x80 ? bytestream_get_byte(&rle_buf) : 0;
+         }
+ 
+-        if (run > 0 && pixel_count + run <= rect->w * rect->h) {
+-            memset(rect->data[0] + pixel_count, color, run);
++        if (run > 0 && pixel_count + run <= object->w * object->h) {
++            memset(object->bitmap + pixel_count, color, run);
+             pixel_count += run;
+         } else if (!run) {
+             /*
+              * New Line. Check if correct pixels decoded, if not display warning
+              * and adjust bitmap pointer to correct new line position.
+              */
+-            if (pixel_count % rect->w > 0) {
+-                av_log(avctx, AV_LOG_ERROR, "Decoded %d pixels, when line should be %d pixels\n",
+-                       pixel_count % rect->w, rect->w);
++            if (pixel_count % object->w > 0) {
++                av_log(avctx, AV_LOG_ERROR,
++                       "Decoded %d pixels, when object line should be %d pixels\n",
++                       pixel_count % object->w, object->w);
+                 if (avctx->err_recognition & AV_EF_EXPLODE) {
+                     return AVERROR_INVALIDDATA;
+                 }
+@@ -209,13 +220,13 @@
+         }
+     }
+ 
+-    if (pixel_count < rect->w * rect->h) {
+-        av_log(avctx, AV_LOG_ERROR, "Insufficient RLE data for subtitle\n");
++    if (pixel_count < object->w * object->h) {
++        av_log(avctx, AV_LOG_ERROR, "Insufficient RLE data for object\n");
+         return AVERROR_INVALIDDATA;
+     }
+ 
+-    ff_dlog(avctx, "Pixel Count = %d, Area = %d\n", pixel_count, rect->w * rect->h);
+-
++    object->bitmap_size = bitmap_size;
++    ff_dlog(avctx, "Pixel Count = %d, Area = %d\n", pixel_count, object->w * object->h);
+     return 0;
+ }
+ 
+@@ -260,63 +271,76 @@
+     /* Read the Sequence Description to determine if start of RLE data or appended to previous RLE */
+     sequence_desc = bytestream_get_byte(&buf);
+ 
+-    if (!(sequence_desc & 0x80)) {
+-        /* Additional RLE data */
+-        if (buf_size > object->rle_remaining_len)
++    /* First in sequence object definition segment */
++    if (sequence_desc & 0x80) {
++        if (buf_size <= 7)
+             return AVERROR_INVALIDDATA;
++        buf_size -= 7;
+ 
+-        uint8_t *rle = av_fast_realloc(object->rle, &object->rle_buffer_size,
+-                                       object->rle_data_len + buf_size + AV_INPUT_BUFFER_PADDING_SIZE);
+-        if (!rle)
+-            return AVERROR(ENOMEM);
+-        object->rle = rle;
++        /* Get rle bitmap length including width and height fields (2x 16-bit) */
++        rle_bitmap_len = bytestream_get_be24(&buf);
+ 
+-        memcpy(object->rle + object->rle_data_len, buf, buf_size);
+-        memset(object->rle + object->rle_data_len + buf_size, 0, AV_INPUT_BUFFER_PADDING_SIZE);
+-        object->rle_data_len += buf_size;
+-        object->rle_remaining_len -= buf_size;
++        if (rle_bitmap_len < 4) {
++            av_log(avctx, AV_LOG_ERROR,
++                   "Invalid RLE data for object %d, no dimension\n",
++                   object->id);
++            return AVERROR_INVALIDDATA;
++        }
+ 
+-        return 0;
+-    }
++        /* Get raw RLE bitmap length without width and length fields */
++        rle_bitmap_len -= 4;
+ 
+-    if (buf_size <= 7)
+-        return AVERROR_INVALIDDATA;
+-    buf_size -= 7;
++        if (buf_size > rle_bitmap_len) {
++            av_log(avctx, AV_LOG_ERROR,
++                   "Buffer dimension %d larger than the expected RLE data %d\n",
++                   buf_size, rle_bitmap_len);
++            return AVERROR_INVALIDDATA;
++        }
+ 
+-    /* Decode rle bitmap length, stored size includes width/height data */
+-    rle_bitmap_len = bytestream_get_be24(&buf) - 2*2;
++        /* Get bitmap dimensions from data */
++        width  = bytestream_get_be16(&buf);
++        height = bytestream_get_be16(&buf);
++
++        /* Make sure the bitmap is not too large.
++         * Real decoders store all objects of an epoch in a single 4 MiB buffer.
++         * Only enforce the limit per object to tolerate non-compliant streams,
++         * which bounds decoded storage to 64 * 4 MiB */
++        if (MAX_OBJECT_WH < width || MAX_OBJECT_WH < height || !width || !height ||
++            width * height > PG_OBJ_BUFFER_SIZE) {
++            av_log(avctx, AV_LOG_ERROR, "Bitmap dimensions (%dx%d) invalid.\n", width, height);
++            return AVERROR_INVALIDDATA;
++        }
+ 
+-    if (buf_size > rle_bitmap_len) {
+-        av_log(avctx, AV_LOG_ERROR,
+-               "Buffer dimension %d larger than the expected RLE data %d\n",
+-               buf_size, rle_bitmap_len);
+-        return AVERROR_INVALIDDATA;
+-    }
++        object->bitmap_size  = 0;
++        object->rle_data_len = 0;
++        /* Dimensions against video are checked at decode after cropping. */
++        object->w = width;
++        object->h = height;
+ 
+-    /* Get bitmap dimensions from data */
+-    width  = bytestream_get_be16(&buf);
+-    height = bytestream_get_be16(&buf);
+-
+-    /* Make sure the bitmap is not too large */
+-    if (avctx->width < width || avctx->height < height || !width || !height) {
+-        av_log(avctx, AV_LOG_ERROR, "Bitmap dimensions (%dx%d) invalid.\n", width, height);
+-        return AVERROR_INVALIDDATA;
+-    }
++        av_fast_padded_malloc(&object->rle, &object->rle_buffer_size, buf_size);
+ 
+-    object->w = width;
+-    object->h = height;
++        if (!object->rle) {
++            object->rle_remaining_len = 0;
++            return AVERROR(ENOMEM);
++        }
+ 
+-    av_fast_padded_malloc(&object->rle, &object->rle_buffer_size, buf_size);
++        memcpy(object->rle, buf, buf_size);
++        object->rle_remaining_len = rle_bitmap_len;
++    } else {
++        /* Additional RLE data */
++        if (buf_size > object->rle_remaining_len)
++            return AVERROR_INVALIDDATA;
+ 
+-    if (!object->rle) {
+-        object->rle_data_len = 0;
+-        object->rle_remaining_len = 0;
+-        return AVERROR(ENOMEM);
++        uint8_t *rle = av_fast_realloc(object->rle, &object->rle_buffer_size,
++                                       object->rle_data_len + buf_size + AV_INPUT_BUFFER_PADDING_SIZE);
++        if (!rle)
++            return AVERROR(ENOMEM);
++        object->rle = rle;
++        memcpy(object->rle + object->rle_data_len, buf, buf_size);
++        memset(object->rle + object->rle_data_len + buf_size, 0, AV_INPUT_BUFFER_PADDING_SIZE);
+     }
+-
+-    memcpy(object->rle, buf, buf_size);
+-    object->rle_data_len = buf_size;
+-    object->rle_remaining_len = rle_bitmap_len - buf_size;
++    object->rle_data_len += buf_size;
++    object->rle_remaining_len -= buf_size;
+ 
+     return 0;
+ }
+@@ -325,7 +349,7 @@
+  * Parse the palette segment packet.
+  *
+  * The palette segment contains details of the palette,
+- * a maximum of 256 colors can be defined.
++ * a maximum of 256 colors (AVPALETTE_COUNT) can be defined.
+  *
+  * @param avctx contains the current codec context
+  * @param buf pointer to the packet to process
+@@ -391,14 +415,14 @@
+  * @param avctx contains the current codec context
+  * @param buf pointer to the packet to process
+  * @param buf_size size of packet to process
+- * @todo TODO: Implement cropping
+  */
+ static int parse_presentation_segment(AVCodecContext *avctx,
+                                       const uint8_t *buf, int buf_size,
+                                       int64_t pts)
+ {
+     PGSSubContext *ctx = avctx->priv_data;
+-    int i, state, ret;
++    int ret;
++    uint8_t i, state;
+     const uint8_t *buf_end = buf + buf_size;
+ 
+     // Video descriptor
+@@ -413,19 +437,17 @@
+     if (ret < 0)
+         return ret;
+ 
+-    /* Skip 1 bytes of unknown, frame rate */
+-    buf++;
++    /* Skip 3 bytes: framerate (1), presentation id number (2) */
++    buf+=3;
+ 
+-    // Composition descriptor
+-    ctx->presentation.id_number = bytestream_get_be16(&buf);
+     /*
+-     * state is a 2 bit field that defines pgs epoch boundaries
++     * State is a 2 bit field that defines pgs epoch boundaries
+      * 00 - Normal, previously defined objects and palettes are still valid
+      * 01 - Acquisition point, previous objects and palettes can be released
+      * 10 - Epoch start, previous objects and palettes can be released
+      * 11 - Epoch continue, previous objects and palettes can be released
+      *
+-     * reserved 6 bits discarded
++     * Reserved 6 bits discarded
+      */
+     state = bytestream_get_byte(&buf) >> 6;
+     if (state != 0) {
+@@ -468,24 +490,21 @@
+ 
+         // If cropping
+         if (object->composition_flag & 0x80) {
++            if (buf_end - buf < 8) {
++                av_log(avctx, AV_LOG_ERROR, "Insufficient space for cropping information\n");
++                ctx->presentation.object_count = i;
++                return AVERROR_INVALIDDATA;
++            }
++
+             object->crop_x = bytestream_get_be16(&buf);
+             object->crop_y = bytestream_get_be16(&buf);
+             object->crop_w = bytestream_get_be16(&buf);
+             object->crop_h = bytestream_get_be16(&buf);
+         }
+ 
++        /* Placement is checked at decode after cropping. */
+         ff_dlog(avctx, "Subtitle Placement x=%d, y=%d\n",
+                 object->x, object->y);
+-
+-        if (object->x > avctx->width || object->y > avctx->height) {
+-            av_log(avctx, AV_LOG_ERROR, "Subtitle out of video bounds. x = %d, y = %d, video width = %d, video height = %d.\n",
+-                   object->x, object->y,
+-                    avctx->width, avctx->height);
+-            object->y = object->x = 0;
+-            if (avctx->err_recognition & AV_EF_EXPLODE) {
+-                return AVERROR_INVALIDDATA;
+-            }
+-        }
+     }
+ 
+     return 0;
+@@ -507,18 +526,16 @@
+     PGSSubContext *ctx = avctx->priv_data;
+     int64_t pts;
+     PGSSubPalette *palette;
+-    int i, ret;
++    int i;
+ 
+     pts = ctx->presentation.pts != AV_NOPTS_VALUE ? ctx->presentation.pts : sub->pts;
+     memset(sub, 0, sizeof(*sub));
+     sub->pts = pts;
+     ctx->presentation.pts = AV_NOPTS_VALUE;
+-    sub->start_display_time = 0;
+     // There is no explicit end time for PGS subtitles.  The end time
+     // is defined by the start of the next sub which may contain no
+     // objects (i.e. clears the previous sub)
+     sub->end_display_time   = UINT32_MAX;
+-    sub->format             = 0;
+ 
+     // Blank if last object_count was 0.
+     if (!ctx->presentation.object_count)
+@@ -536,6 +553,7 @@
+         return AVERROR_INVALIDDATA;
+     }
+     for (i = 0; i < ctx->presentation.object_count; i++) {
++        const PGSSubObjectRef *sub_object = &ctx->presentation.objects[i];
+         AVSubtitleRect *const rect = av_mallocz(sizeof(*rect));
+         PGSSubObject *object;
+ 
+@@ -547,52 +565,128 @@
+         /* Allocate the palette now so that the error paths below, which
+          * leave the rect empty, still hand consumers a complete bitmap
+          * rect rather than one with a NULL palette. */
+-        rect->nb_colors = 256;
++        rect->nb_colors = AVPALETTE_COUNT;
+         rect->data[1]   = av_mallocz(AVPALETTE_SIZE);
+         if (!rect->data[1])
+             return AVERROR(ENOMEM);
+-        if (!ctx->forced_subs_only || ctx->presentation.objects[i].composition_flag & 0x40)
++        if (!ctx->forced_subs_only || sub_object->composition_flag & 0x40)
+             memcpy(rect->data[1], palette->clut, rect->nb_colors * sizeof(uint32_t));
+ 
+         /* Process bitmap */
+-        object = find_object(ctx->presentation.objects[i].id, &ctx->objects);
++        object = find_object(sub_object->id, &ctx->objects);
+         if (!object) {
+             // Missing object.  Should only happen with damaged streams.
+-            av_log(avctx, AV_LOG_ERROR, "Invalid object id %d\n",
+-                   ctx->presentation.objects[i].id);
++            av_log(avctx, AV_LOG_ERROR, "Invalid object id %d\n", sub_object->id);
+             if (avctx->err_recognition & AV_EF_EXPLODE)
+                 return AVERROR_INVALIDDATA;
+             // Leaves rect empty with 0 width and height.
+             continue;
+         }
+-        if (ctx->presentation.objects[i].composition_flag & 0x40)
++
++        if (sub_object->composition_flag & 0x40)
+             rect->flags |= AV_SUBTITLE_FLAG_FORCED;
+ 
+-        rect->x    = ctx->presentation.objects[i].x;
+-        rect->y    = ctx->presentation.objects[i].y;
++        rect->x    = sub_object->x;
++        rect->y    = sub_object->y;
++
++        if (object->rle_remaining_len) {
++            av_log(avctx, AV_LOG_ERROR, "RLE data length %u is %u bytes shorter than expected\n",
++                   object->rle_data_len, object->rle_remaining_len);
++            if (avctx->err_recognition & AV_EF_EXPLODE)
++                return AVERROR_INVALIDDATA;
++            rect->w = 0;
++            rect->h = 0;
++            continue;
++        }
+ 
+         if (object->rle) {
+-            rect->w    = object->w;
+-            rect->h    = object->h;
++            int out_of_picture = 0;
++            rect->w = object->w;
++            rect->h = object->h;
+ 
+             rect->linesize[0] = object->w;
+ 
+-            if (object->rle_remaining_len) {
+-                av_log(avctx, AV_LOG_ERROR, "RLE data length %u is %u bytes shorter than expected\n",
+-                       object->rle_data_len, object->rle_remaining_len);
++            // Check for cropping.
++            if (sub_object->composition_flag & 0x80) {
++                int out_of_object = 0;
++
++                if (object->w < sub_object->crop_x + sub_object->crop_w)
++                    out_of_object = 1;
++                if (object->h < sub_object->crop_y + sub_object->crop_h)
++                    out_of_object = 1;
++
++                if (out_of_object) {
++                    av_log(avctx, AV_LOG_ERROR,
++                           "Subtitle cropping values are out of object. "
++                           "obj_w = %d, obj_h = %d, crop_x = %d, crop_y = %d, "
++                           "crop_w = %d, crop_h = %d.\n",
++                           object->w,
++                           object->h,
++                           sub_object->crop_x,
++                           sub_object->crop_y,
++                           sub_object->crop_w,
++                           sub_object->crop_h);
++                    if (avctx->err_recognition & AV_EF_EXPLODE)
++                        return AVERROR_INVALIDDATA;
++                    /* no easy recovery path, don't display and continue */
++                    rect->w = 0;
++                    rect->h = 0;
++                    continue;
++                } else {
++                    // Replace subtitle dimensions with cropping ones.
++                    rect->w = sub_object->crop_w;
++                    rect->h = sub_object->crop_h;
++                    rect->linesize[0] = sub_object->crop_w;
++                }
++            }
++
++            /* Make sure the subtitle is not out of picture. */
++            if (avctx->width < rect->x + rect->w || !rect->w)
++                out_of_picture = 1;
++            if (avctx->height < rect->y + rect->h || !rect->h)
++                out_of_picture = 1;
++            if (out_of_picture) {
++                av_log(avctx, AV_LOG_ERROR,
++                       "Subtitle out of video bounds. "
++                       "x = %d, y = %d, width = %d, height = %d.\n",
++                       rect->x, rect->y, rect->w, rect->h);
+                 if (avctx->err_recognition & AV_EF_EXPLODE)
+                     return AVERROR_INVALIDDATA;
+-            }
+-            ret = decode_rle(avctx, rect, object->rle, object->rle_data_len);
+-            if (ret < 0) {
+-                if ((avctx->err_recognition & AV_EF_EXPLODE) ||
+-                    ret == AVERROR(ENOMEM)) {
+-                    return ret;
+-                }
+                 rect->w = 0;
+                 rect->h = 0;
+                 continue;
+             }
++
++            if (!object->bitmap_size) {
++                int ret = decode_object_rle(avctx, object);
++                if (ret < 0) {
++                    if ((avctx->err_recognition & AV_EF_EXPLODE) || ret == AVERROR(ENOMEM))
++                        return ret;
++                    rect->w = 0;
++                    rect->h = 0;
++                    continue;
++                }
++            }
++
++            rect->data[0] = av_malloc_array(rect->w, rect->h);
++            if (!rect->data[0])
++                return AVERROR(ENOMEM);
++
++            if (sub_object->composition_flag & 0x80) {
++                /* Copy cropped bitmap. */
++                int y;
++
++                for (y = 0; y < sub_object->crop_h; y++) {
++                    memcpy(&rect->data[0][y * sub_object->crop_w],
++                           &object->bitmap[(sub_object->crop_y + y) *
++                           object->w + sub_object->crop_x],
++                           sub_object->crop_w);
++                }
++            }
++            else {
++                /* copy full object */
++                memcpy(rect->data[0], object->bitmap, rect->w * rect->h);
++            }
+         }
+     }
+     return 1;
+diff -Naur ffmpeg-9.1.old/libavcodec/qsvenc_av1.c ffmpeg-9.1/libavcodec/qsvenc_av1.c
+--- ffmpeg-9.1.old/libavcodec/qsvenc_av1.c	2026-12-29 19:30:30.193593658 +0100
++++ ffmpeg-9.1/libavcodec/qsvenc_av1.c	2026-12-29 19:30:33.668286845 +0100
 @@ -189,6 +189,10 @@
      { "tile_cols",  "Number of columns for tiled encoding",   OFFSET(qsv.tile_cols),    AV_OPT_TYPE_INT, { .i64 = 0 }, 0, UINT16_MAX, VE },
      { "tile_rows",  "Number of rows for tiled encoding",      OFFSET(qsv.tile_rows),    AV_OPT_TYPE_INT, { .i64 = 0 }, 0, UINT16_MAX, VE },
@@ -293,9 +903,9 @@ diff -Naur ffmpeg-9.0.3.old/libavcodec/qsvenc_av1.c ffmpeg-9.0.3/libavcodec/qsve
      { NULL },
  };
  
-diff -Naur ffmpeg-9.0.3.old/libavcodec/qsvenc.c ffmpeg-9.0.3/libavcodec/qsvenc.c
---- ffmpeg-9.0.3.old/libavcodec/qsvenc.c	2026-11-20 01:01:40.000000000 +0100
-+++ ffmpeg-9.0.3/libavcodec/qsvenc.c	2026-12-09 09:13:30.710295454 +0100
+diff -Naur ffmpeg-9.1.old/libavcodec/qsvenc.c ffmpeg-9.1/libavcodec/qsvenc.c
+--- ffmpeg-9.1.old/libavcodec/qsvenc.c	2026-12-29 19:30:30.244574958 +0100
++++ ffmpeg-9.1/libavcodec/qsvenc.c	2026-12-29 19:30:33.667933869 +0100
 @@ -492,6 +492,9 @@
      mfxExtAV1BitstreamParam *av1_bs_param = (mfxExtAV1BitstreamParam *)coding_opts[1];
      mfxExtCodingOption2 *co2 = (mfxExtCodingOption2*)coding_opts[2];
@@ -385,9 +995,9 @@ diff -Naur ffmpeg-9.0.3.old/libavcodec/qsvenc.c ffmpeg-9.0.3/libavcodec/qsvenc.c
      q->avctx = avctx;
  
      return 0;
-diff -Naur ffmpeg-9.0.3.old/libavcodec/qsvenc.h ffmpeg-9.0.3/libavcodec/qsvenc.h
---- ffmpeg-9.0.3.old/libavcodec/qsvenc.h	2026-08-04 00:14:47.000000000 +0200
-+++ ffmpeg-9.0.3/libavcodec/qsvenc.h	2026-12-09 09:13:30.710520548 +0100
+diff -Naur ffmpeg-9.1.old/libavcodec/qsvenc.h ffmpeg-9.1/libavcodec/qsvenc.h
+--- ffmpeg-9.1.old/libavcodec/qsvenc.h	2026-12-29 19:30:29.984573461 +0100
++++ ffmpeg-9.1/libavcodec/qsvenc.h	2026-12-29 19:30:33.668203718 +0100
 @@ -38,6 +38,7 @@
  
  #define QSV_HAVE_EXT_VP9_TILES QSV_VERSION_ATLEAST(1, 29)
@@ -420,9 +1030,9 @@ diff -Naur ffmpeg-9.0.3.old/libavcodec/qsvenc.h ffmpeg-9.0.3/libavcodec/qsvenc.h
  } QSVEncContext;
  
  int ff_qsv_enc_init(AVCodecContext *avctx, QSVEncContext *q);
-diff -Naur ffmpeg-9.0.3.old/libavcodec/videotoolbox.c ffmpeg-9.0.3/libavcodec/videotoolbox.c
---- ffmpeg-9.0.3.old/libavcodec/videotoolbox.c	2026-11-20 01:01:40.000000000 +0100
-+++ ffmpeg-9.0.3/libavcodec/videotoolbox.c	2026-12-09 09:13:30.731936142 +0100
+diff -Naur ffmpeg-9.1.old/libavcodec/videotoolbox.c ffmpeg-9.1/libavcodec/videotoolbox.c
+--- ffmpeg-9.1.old/libavcodec/videotoolbox.c	2026-12-29 19:30:30.077573996 +0100
++++ ffmpeg-9.1/libavcodec/videotoolbox.c	2026-12-29 19:30:33.680837149 +0100
 @@ -120,7 +120,6 @@
  
  static int videotoolbox_postproc_frame(void *avctx, AVFrame *frame)
@@ -474,9 +1084,9 @@ diff -Naur ffmpeg-9.0.3.old/libavcodec/videotoolbox.c ffmpeg-9.0.3/libavcodec/vi
  #if defined(MAC_OS_X_VERSION_10_9) && !TARGET_OS_IPHONE && (MAC_OS_X_VERSION_MAX_ALLOWED >= MAC_OS_X_VERSION_10_9) && AV_HAS_BUILTIN(__builtin_available)
      if (avctx->codec_id == AV_CODEC_ID_PRORES || avctx->codec_id == AV_CODEC_ID_PRORES_RAW) {
          if (__builtin_available(macOS 10.9, *)) {
-diff -Naur ffmpeg-9.0.3.old/libavfilter/vf_vpp_qsv.c ffmpeg-9.0.3/libavfilter/vf_vpp_qsv.c
---- ffmpeg-9.0.3.old/libavfilter/vf_vpp_qsv.c	2026-08-04 00:14:47.000000000 +0200
-+++ ffmpeg-9.0.3/libavfilter/vf_vpp_qsv.c	2026-12-09 09:13:30.714099082 +0100
+diff -Naur ffmpeg-9.1.old/libavfilter/vf_vpp_qsv.c ffmpeg-9.1/libavfilter/vf_vpp_qsv.c
+--- ffmpeg-9.1.old/libavfilter/vf_vpp_qsv.c	2026-12-29 19:30:30.391575805 +0100
++++ ffmpeg-9.1/libavfilter/vf_vpp_qsv.c	2026-12-29 19:30:33.672129801 +0100
 @@ -494,9 +494,9 @@
      outvsi_conf.Header.BufferId          = MFX_EXTBUFF_VIDEO_SIGNAL_INFO_OUT;
      outvsi_conf.Header.BufferSz          = sizeof(mfxExtVideoSignalInfo);
@@ -490,10 +1100,22 @@ diff -Naur ffmpeg-9.0.3.old/libavfilter/vf_vpp_qsv.c ffmpeg-9.0.3/libavfilter/vf
      outvsi_conf.ColourDescriptionPresent = 1;
  
      if (memcmp(&vpp->invsi_conf, &invsi_conf, sizeof(mfxExtVideoSignalInfo)) ||
-diff -Naur ffmpeg-9.0.3.old/libavformat/isom.h ffmpeg-9.0.3/libavformat/isom.h
---- ffmpeg-9.0.3.old/libavformat/isom.h	2026-11-28 05:28:37.000000000 +0100
-+++ ffmpeg-9.0.3/libavformat/isom.h	2026-12-09 09:13:30.656144700 +0100
-@@ -286,6 +286,9 @@
+diff -Naur ffmpeg-9.1.old/libavformat/dv.c ffmpeg-9.1/libavformat/dv.c
+--- ffmpeg-9.1.old/libavformat/dv.c	2026-12-29 19:30:30.516576525 +0100
++++ ffmpeg-9.1/libavformat/dv.c	2026-12-29 19:30:33.696428787 +0100
+@@ -319,7 +319,7 @@
+ 
+     par = c->vst->codecpar;
+ 
+-    c->vst->avg_frame_rate = av_inv_q(c->vst->time_base);
++    c->vst->avg_frame_rate = av_inv_q(c->sys->time_base);
+ 
+     /* finding out SAR is a little bit messy */
+     vsc_pack = dv_extract_pack(frame, DV_VIDEO_CONTROL);
+diff -Naur ffmpeg-9.1.old/libavformat/isom.h ffmpeg-9.1/libavformat/isom.h
+--- ffmpeg-9.1.old/libavformat/isom.h	2026-12-29 19:30:30.517576531 +0100
++++ ffmpeg-9.1/libavformat/isom.h	2026-12-29 19:30:33.616594381 +0100
+@@ -287,6 +287,9 @@
          MOVEncryptionIndex *encryption_index;
      } cenc;
  
@@ -503,9 +1125,9 @@ diff -Naur ffmpeg-9.0.3.old/libavformat/isom.h ffmpeg-9.0.3/libavformat/isom.h
      struct IAMFDemuxContext *iamf;
      int iamf_stream_offset;
  } MOVStreamContext;
-diff -Naur ffmpeg-9.0.3.old/libavformat/matroskaenc.c ffmpeg-9.0.3/libavformat/matroskaenc.c
---- ffmpeg-9.0.3.old/libavformat/matroskaenc.c	2026-11-28 05:28:37.000000000 +0100
-+++ ffmpeg-9.0.3/libavformat/matroskaenc.c	2026-12-09 09:13:30.698423695 +0100
+diff -Naur ffmpeg-9.1.old/libavformat/matroskaenc.c ffmpeg-9.1/libavformat/matroskaenc.c
+--- ffmpeg-9.1.old/libavformat/matroskaenc.c	2026-12-29 19:30:30.546576698 +0100
++++ ffmpeg-9.1/libavformat/matroskaenc.c	2026-12-29 19:30:33.655186704 +0100
 @@ -3065,6 +3065,16 @@
      case AV_CODEC_ID_AAC:
          if (side_data_size && mkv->track.bc) {
@@ -523,10 +1145,10 @@ diff -Naur ffmpeg-9.0.3.old/libavformat/matroskaenc.c ffmpeg-9.0.3/libavformat/m
              ret = get_aac_sample_rates(s, mkv, side_data, side_data_size,
                                         &track->sample_rate, &output_sample_rate);
              if (ret < 0)
-diff -Naur ffmpeg-9.0.3.old/libavformat/mov.c ffmpeg-9.0.3/libavformat/mov.c
---- ffmpeg-9.0.3.old/libavformat/mov.c	2026-11-28 05:29:03.000000000 +0100
-+++ ffmpeg-9.0.3/libavformat/mov.c	2026-12-09 09:13:30.667107153 +0100
-@@ -58,6 +58,7 @@
+diff -Naur ffmpeg-9.1.old/libavformat/mov.c ffmpeg-9.1/libavformat/mov.c
+--- ffmpeg-9.1.old/libavformat/mov.c	2026-12-29 19:30:30.500576433 +0100
++++ ffmpeg-9.1/libavformat/mov.c	2026-12-29 19:30:33.623594421 +0100
+@@ -61,6 +61,7 @@
  #include "libavcodec/mpegaudiodecheader.h"
  #include "libavcodec/mlp_parse.h"
  #include "avformat.h"
@@ -534,7 +1156,7 @@ diff -Naur ffmpeg-9.0.3.old/libavformat/mov.c ffmpeg-9.0.3/libavformat/mov.c
  #include "internal.h"
  #include "avio_internal.h"
  #include "demux.h"
-@@ -132,6 +133,33 @@
+@@ -135,6 +136,33 @@
      return 0;
  }
  
@@ -568,7 +1190,7 @@ diff -Naur ffmpeg-9.0.3.old/libavformat/mov.c ffmpeg-9.0.3/libavformat/mov.c
  static int mov_metadata_gnre(MOVContext *c, AVIOContext *pb,
                               unsigned len, const char *key)
  {
-@@ -349,6 +377,73 @@
+@@ -352,6 +380,73 @@
      return 0;
  }
  
@@ -642,7 +1264,7 @@ diff -Naur ffmpeg-9.0.3.old/libavformat/mov.c ffmpeg-9.0.3/libavformat/mov.c
  static int mov_read_udta_string(MOVContext *c, AVIOContext *pb, MOVAtom atom)
  {
      char tmp_key[AV_FOURCC_MAX_STRING_SIZE] = {0};
-@@ -377,36 +472,71 @@
+@@ -380,36 +475,71 @@
      case MKTAG( 'a','k','I','D'): key = "account_type";
          parse = mov_metadata_int8_no_padding; break;
      case MKTAG( 'a','p','I','D'): key = "account_id"; break;
@@ -718,7 +1340,7 @@ diff -Naur ffmpeg-9.0.3.old/libavformat/mov.c ffmpeg-9.0.3/libavformat/mov.c
      case MKTAG( 's','o','a','a'): key = "sort_album_artist"; break;
      case MKTAG( 's','o','a','l'): key = "sort_album";   break;
      case MKTAG( 's','o','a','r'): key = "sort_artist";  break;
-@@ -415,6 +545,8 @@
+@@ -418,6 +548,8 @@
      case MKTAG( 's','o','s','n'): key = "sort_show";    break;
      case MKTAG( 's','t','i','k'): key = "media_type";
          parse = mov_metadata_int8_no_padding; break;
@@ -727,7 +1349,7 @@ diff -Naur ffmpeg-9.0.3.old/libavformat/mov.c ffmpeg-9.0.3/libavformat/mov.c
      case MKTAG( 't','r','k','n'): key = "track";
          parse = mov_metadata_track_or_disc_number; break;
      case MKTAG( 't','v','e','n'): key = "episode_id"; break;
-@@ -424,17 +556,23 @@
+@@ -427,17 +559,23 @@
      case MKTAG( 't','v','s','h'): key = "show";      break;
      case MKTAG( 't','v','s','n'): key = "season_number";
          parse = mov_metadata_int8_bypass_padding; break;
@@ -752,7 +1374,7 @@ diff -Naur ffmpeg-9.0.3.old/libavformat/mov.c ffmpeg-9.0.3/libavformat/mov.c
      case MKTAG(0xa9,'e','d','1'): key = "edit_date"; break;
      case MKTAG(0xa9,'e','n','c'): key = "encoder";   break;
      case MKTAG(0xa9,'f','m','t'): key = "original_format"; break;
-@@ -442,23 +580,45 @@
+@@ -445,23 +583,45 @@
      case MKTAG(0xa9,'g','r','p'): key = "grouping";  break;
      case MKTAG(0xa9,'h','s','t'): key = "host_computer"; break;
      case MKTAG(0xa9,'i','n','f'): key = "comment";   break;
@@ -798,7 +1420,7 @@ diff -Naur ffmpeg-9.0.3.old/libavformat/mov.c ffmpeg-9.0.3/libavformat/mov.c
      }
  retry:
      if (c->itunes_metadata && atom.size > 8) {
-@@ -9784,6 +9944,22 @@
+@@ -10301,6 +10461,22 @@
      return ret;
  }
  
@@ -821,7 +1443,7 @@ diff -Naur ffmpeg-9.0.3.old/libavformat/mov.c ffmpeg-9.0.3/libavformat/mov.c
  static const MOVParseTableEntry mov_default_parse_table[] = {
  { MKTAG('A','C','L','R'), mov_read_aclr },
  { MKTAG('A','P','R','G'), mov_read_avid },
-@@ -9887,6 +10063,7 @@
+@@ -10406,6 +10582,7 @@
  { MKTAG('v','p','c','C'), mov_read_vpcc },
  { MKTAG('m','d','c','v'), mov_read_mdcv },
  { MKTAG('c','l','l','i'), mov_read_clli },
@@ -829,7 +1451,7 @@ diff -Naur ffmpeg-9.0.3.old/libavformat/mov.c ffmpeg-9.0.3/libavformat/mov.c
  { MKTAG('d','v','c','C'), mov_read_dvcc_dvvc },
  { MKTAG('d','v','v','C'), mov_read_dvcc_dvvc },
  { MKTAG('d','v','w','C'), mov_read_dvcc_dvvc },
-@@ -11486,6 +11663,23 @@
+@@ -12536,6 +12713,23 @@
              err = ff_replaygain_export(st, s->metadata);
              if (err < 0)
                  return err;
@@ -853,10 +1475,10 @@ diff -Naur ffmpeg-9.0.3.old/libavformat/mov.c ffmpeg-9.0.3/libavformat/mov.c
              break;
          case AVMEDIA_TYPE_VIDEO:
              if (sc->display_matrix) {
-diff -Naur ffmpeg-9.0.3.old/libavformat/movenc.c ffmpeg-9.0.3/libavformat/movenc.c
---- ffmpeg-9.0.3.old/libavformat/movenc.c	2026-11-28 05:29:03.000000000 +0100
-+++ ffmpeg-9.0.3/libavformat/movenc.c	2026-12-09 09:13:30.718099151 +0100
-@@ -28,6 +28,7 @@
+diff -Naur ffmpeg-9.1.old/libavformat/movenc.c ffmpeg-9.1/libavformat/movenc.c
+--- ffmpeg-9.1.old/libavformat/movenc.c	2026-12-29 19:30:30.529576600 +0100
++++ ffmpeg-9.1/libavformat/movenc.c	2026-12-29 19:30:33.631594467 +0100
+@@ -29,6 +29,7 @@
  
  #include "movenc.h"
  #include "avformat.h"
@@ -864,7 +1486,7 @@ diff -Naur ffmpeg-9.0.3.old/libavformat/movenc.c ffmpeg-9.0.3/libavformat/movenc
  #include "avio_internal.h"
  #include "dovi_isom.h"
  #include "riff.h"
-@@ -4311,6 +4312,41 @@
+@@ -4427,6 +4428,41 @@
      return len + 24;
  }
  
@@ -906,7 +1528,7 @@ diff -Naur ffmpeg-9.0.3.old/libavformat/movenc.c ffmpeg-9.0.3/libavformat/movenc
  static int mov_write_track_metadata(AVIOContext *pb, AVStream *st,
                                      const char *tag, const char *str)
  {
-@@ -4385,8 +4421,23 @@
+@@ -4501,8 +4537,23 @@
      if (ret < 0)
          return ret;
  
@@ -931,7 +1553,7 @@ diff -Naur ffmpeg-9.0.3.old/libavformat/movenc.c ffmpeg-9.0.3/libavformat/movenc
  
      if (mov->mode & MODE_MP4) {
          if ((ret = mov_write_track_kinds(pb_buf, st)) < 0)
-@@ -4806,15 +4857,19 @@
+@@ -4922,15 +4973,19 @@
                                     int len)
  {
      AVDictionaryEntry *t = NULL;
@@ -954,7 +1576,7 @@ diff -Naur ffmpeg-9.0.3.old/libavformat/movenc.c ffmpeg-9.0.3/libavformat/movenc
  
      avio_wb32(pb, size);
      ffio_wfourcc(pb, name);
-@@ -4822,7 +4877,9 @@
+@@ -4938,7 +4993,9 @@
      ffio_wfourcc(pb, "data");
      avio_wb32(pb, 0x15);
      avio_wb32(pb, 0);
@@ -965,7 +1587,7 @@ diff -Naur ffmpeg-9.0.3.old/libavformat/movenc.c ffmpeg-9.0.3/libavformat/movenc
      else        avio_w8 (pb, num);
  
      return size;
-@@ -4878,6 +4935,8 @@
+@@ -4994,6 +5051,8 @@
      mov_write_string_metadata(s, pb, "\251lyr", "lyrics"   , 1);
      mov_write_string_metadata(s, pb, "desc",    "description",1);
      mov_write_string_metadata(s, pb, "ldes",    "synopsis" , 1);
@@ -974,7 +1596,7 @@ diff -Naur ffmpeg-9.0.3.old/libavformat/movenc.c ffmpeg-9.0.3/libavformat/movenc
      mov_write_string_metadata(s, pb, "tvsh",    "show"     , 1);
      mov_write_string_metadata(s, pb, "tven",    "episode_id",1);
      mov_write_string_metadata(s, pb, "tvnn",    "network"  , 1);
-@@ -4888,10 +4947,67 @@
+@@ -5004,10 +5063,67 @@
      mov_write_int8_metadata  (s, pb, "hdvd",    "hd_video",  1);
      mov_write_int8_metadata  (s, pb, "pgap",    "gapless_playback",1);
      mov_write_int8_metadata  (s, pb, "cpil",    "compilation", 1);
@@ -1042,7 +1664,7 @@ diff -Naur ffmpeg-9.0.3.old/libavformat/movenc.c ffmpeg-9.0.3/libavformat/movenc
      mov_write_custom_metadata(s, pb, "com.apple.iTunes", "DISCSUBTITLE", "disc_subtitle");
      return update_size(pb, pos);
  }
-@@ -5024,35 +5140,6 @@
+@@ -5142,35 +5258,6 @@
      return 0;
  }
  
@@ -1078,7 +1700,7 @@ diff -Naur ffmpeg-9.0.3.old/libavformat/movenc.c ffmpeg-9.0.3/libavformat/movenc
  static int mov_write_chpl_tag(AVIOContext *pb, AVFormatContext *s)
  {
      int64_t pos = avio_tell(pb);
-@@ -5091,14 +5178,14 @@
+@@ -5209,14 +5296,14 @@
          return ret;
  
      if (mov->mode & MODE_3GP) {
@@ -1101,7 +1723,7 @@ diff -Naur ffmpeg-9.0.3.old/libavformat/movenc.c ffmpeg-9.0.3/libavformat/movenc
          mov_write_loci_tag(s, pb_buf);
      } else if (mov->mode == MODE_MOV && !(mov->flags & FF_MOV_FLAG_USE_MDTA)) { // the title field breaks gtkpod with mp4 and my suspicion is that stuff is not valid in mp4
          mov_write_string_metadata(s, pb_buf, "\251ART", "artist",      0);
-@@ -7775,6 +7862,7 @@
+@@ -7956,6 +8043,7 @@
      track->tag = MKTAG('t','e','x','t');
      track->timescale = mov->movie_timescale;
      track->par = avcodec_parameters_alloc();
@@ -1109,9 +1731,9 @@ diff -Naur ffmpeg-9.0.3.old/libavformat/movenc.c ffmpeg-9.0.3/libavformat/movenc
      if (!track->par)
          return AVERROR(ENOMEM);
      track->par->codec_type = AVMEDIA_TYPE_SUBTITLE;
-diff -Naur ffmpeg-9.0.3.old/libavutil/frame.h ffmpeg-9.0.3/libavutil/frame.h
---- ffmpeg-9.0.3.old/libavutil/frame.h	2026-11-28 05:28:37.000000000 +0100
-+++ ffmpeg-9.0.3/libavutil/frame.h	2026-12-09 09:13:30.702525447 +0100
+diff -Naur ffmpeg-9.1.old/libavutil/frame.h ffmpeg-9.1/libavutil/frame.h
+--- ffmpeg-9.1.old/libavutil/frame.h	2026-12-29 19:30:30.405575885 +0100
++++ ffmpeg-9.1/libavutil/frame.h	2026-12-29 19:30:33.659982928 +0100
 @@ -201,6 +201,12 @@
      AV_FRAME_DATA_DOVI_RPU_BUFFER,
  
@@ -1125,9 +1747,37 @@ diff -Naur ffmpeg-9.0.3.old/libavutil/frame.h ffmpeg-9.0.3/libavutil/frame.h
       * Parsed Dolby Vision metadata, suitable for passing to a software
       * implementation. The payload is the AVDOVIMetadata struct defined in
       * libavutil/dovi_meta.h.
-diff -Naur ffmpeg-9.0.3.old/libavutil/hwcontext_d3d11va.c ffmpeg-9.0.3/libavutil/hwcontext_d3d11va.c
---- ffmpeg-9.0.3.old/libavutil/hwcontext_d3d11va.c	2026-11-28 05:28:37.000000000 +0100
-+++ ffmpeg-9.0.3/libavutil/hwcontext_d3d11va.c	2026-12-09 09:13:30.740367326 +0100
+diff -Naur ffmpeg-9.1.old/libavutil/hwcontext_amf.c ffmpeg-9.1/libavutil/hwcontext_amf.c
+--- ffmpeg-9.1.old/libavutil/hwcontext_amf.c	2026-12-29 19:30:30.405575885 +0100
++++ ffmpeg-9.1/libavutil/hwcontext_amf.c	2026-12-29 19:30:33.708635022 +0100
+@@ -426,11 +426,21 @@
+     enum AVPixelFormat *fmts;
+     int i;
+ 
+-    fmts = av_malloc_array(FF_ARRAY_ELEMS(supported_transfer_formats), sizeof(*fmts));
++    for (i = 0; supported_transfer_formats[i] != AV_PIX_FMT_NONE; i++) {
++        if (ctx->sw_format == supported_transfer_formats[i])
++            break;
++    }
++    if (supported_transfer_formats[i] == AV_PIX_FMT_NONE) {
++        av_log(ctx, AV_LOG_ERROR, "Pixel format '%s' is not supported for AMF transfers\n", av_get_pix_fmt_name(ctx->sw_format));
++        return AVERROR(ENOSYS);
++    }
++
++    fmts = av_malloc_array(2, sizeof(*fmts));
+     if (!fmts)
+         return AVERROR(ENOMEM);
+-    for (i = 0; i < FF_ARRAY_ELEMS(supported_transfer_formats); i++)
+-        fmts[i] = supported_transfer_formats[i];
++
++    fmts[0] = ctx->sw_format;
++    fmts[1] = AV_PIX_FMT_NONE;
+ 
+     *formats = fmts;
+ 
+diff -Naur ffmpeg-9.1.old/libavutil/hwcontext_d3d11va.c ffmpeg-9.1/libavutil/hwcontext_d3d11va.c
+--- ffmpeg-9.1.old/libavutil/hwcontext_d3d11va.c	2026-12-29 19:30:30.427580606 +0100
++++ ffmpeg-9.1/libavutil/hwcontext_d3d11va.c	2026-12-29 19:30:33.688516478 +0100
 @@ -85,6 +85,9 @@
      int nb_surfaces;
      int nb_surfaces_used;
@@ -1149,7 +1799,7 @@ diff -Naur ffmpeg-9.0.3.old/libavutil/hwcontext_d3d11va.c ffmpeg-9.0.3/libavutil
          return NULL;
      }
  
-@@ -347,20 +352,34 @@
+@@ -350,20 +355,34 @@
  static int d3d11va_get_buffer(AVHWFramesContext *ctx, AVFrame *frame)
  {
      AVD3D11FrameDescriptor *desc;
@@ -1196,9 +1846,9 @@ diff -Naur ffmpeg-9.0.3.old/libavutil/hwcontext_d3d11va.c ffmpeg-9.0.3/libavutil
  }
  
  static int d3d11va_transfer_get_formats(AVHWFramesContext *ctx,
-diff -Naur ffmpeg-9.0.3.old/libavutil/hwcontext_videotoolbox.c ffmpeg-9.0.3/libavutil/hwcontext_videotoolbox.c
---- ffmpeg-9.0.3.old/libavutil/hwcontext_videotoolbox.c	2026-11-20 01:01:40.000000000 +0100
-+++ ffmpeg-9.0.3/libavutil/hwcontext_videotoolbox.c	2026-12-09 09:13:30.732085504 +0100
+diff -Naur ffmpeg-9.1.old/libavutil/hwcontext_videotoolbox.c ffmpeg-9.1/libavutil/hwcontext_videotoolbox.c
+--- ffmpeg-9.1.old/libavutil/hwcontext_videotoolbox.c	2026-12-29 19:30:30.429576024 +0100
++++ ffmpeg-9.1/libavutil/hwcontext_videotoolbox.c	2026-12-29 19:30:33.681031255 +0100
 @@ -194,7 +194,8 @@
      VTFramesContext *fctx = ctx->hwctx;
      AVVTFramesContext *hw_ctx = &fctx->p;
@@ -1225,9 +1875,9 @@ diff -Naur ffmpeg-9.0.3.old/libavutil/hwcontext_videotoolbox.c ffmpeg-9.0.3/liba
      err = CVPixelBufferPoolCreate(
          NULL,
          NULL,
-diff -Naur ffmpeg-9.0.3.old/libavutil/side_data.c ffmpeg-9.0.3/libavutil/side_data.c
---- ffmpeg-9.0.3.old/libavutil/side_data.c	2026-11-28 05:28:37.000000000 +0100
-+++ ffmpeg-9.0.3/libavutil/side_data.c	2026-12-09 09:13:30.702642418 +0100
+diff -Naur ffmpeg-9.1.old/libavutil/side_data.c ffmpeg-9.1/libavutil/side_data.c
+--- ffmpeg-9.1.old/libavutil/side_data.c	2026-12-29 19:30:30.403575874 +0100
++++ ffmpeg-9.1/libavutil/side_data.c	2026-12-29 19:30:33.660119205 +0100
 @@ -42,6 +42,7 @@
      [AV_FRAME_DATA_FILM_GRAIN_PARAMS]           = { "Film grain parameters" },
      [AV_FRAME_DATA_DETECTION_BBOXES]            = { "Bounding boxes for object detection and classification", AV_SIDE_DATA_PROP_SIZE_DEPENDENT },
@@ -1236,15 +1886,30 @@ diff -Naur ffmpeg-9.0.3.old/libavutil/side_data.c ffmpeg-9.0.3/libavutil/side_da
      [AV_FRAME_DATA_DOVI_METADATA]               = { "Dolby Vision Metadata",                        AV_SIDE_DATA_PROP_COLOR_DEPENDENT },
      [AV_FRAME_DATA_LCEVC]                       = { "LCEVC NAL data",                               AV_SIDE_DATA_PROP_SIZE_DEPENDENT },
      [AV_FRAME_DATA_VIEW_ID]                     = { "View ID" },
-diff -Naur ffmpeg-9.0.3.old/libswresample/rematrix.c ffmpeg-9.0.3/libswresample/rematrix.c
---- ffmpeg-9.0.3.old/libswresample/rematrix.c	2026-11-28 05:28:37.000000000 +0100
-+++ ffmpeg-9.0.3/libswresample/rematrix.c	2026-12-09 09:13:30.744258201 +0100
-@@ -110,7 +110,7 @@
-         return 0;
-     if(ch_layout->order == AV_CHANNEL_ORDER_CUSTOM)
-         for (int i = 0; i < ch_layout->nb_channels; i++) {
--            if (ch_layout->u.map[i].id >= 64)
-+            if (ch_layout->u.map[i].id >= 64 && ch_layout->u.map[i].id != AV_CHAN_UNUSED)
-                 return 0;
-         }
-     else if (ch_layout->order != AV_CHANNEL_ORDER_NATIVE)
+diff -Naur ffmpeg-9.1.old/tests/fate/dvvideo.mak ffmpeg-9.1/tests/fate/dvvideo.mak
+--- ffmpeg-9.1.old/tests/fate/dvvideo.mak	2026-12-29 19:30:31.097579871 +0100
++++ ffmpeg-9.1/tests/fate/dvvideo.mak	2026-12-29 19:30:33.697451365 +0100
+@@ -5,4 +5,17 @@
+ FATE_DVVIDEO-$(call ALLYES, MOV_DEMUXER DV_ERROR_MARKER_BSF NOISE_BSF AVI_MUXER) += fate-bsf-dv-error-marker
+ 
+ FATE_SAMPLES_FFMPEG += $(FATE_DVVIDEO-yes)
+-fate-dvvideo: $(FATE_DVVIDEO-yes)
++
++FATE_DVVIDEO_PROBE-$(call ALLYES, DVVIDEO_ENCODER DV_MUXER DV_DEMUXER LAVFI_INDEV \
++                                TESTSRC2_FILTER SCALE_FILTER FORMAT_FILTER \
++                                WRAPPED_AVFRAME_DECODER FILE_PROTOCOL) += fate-dv-framerate-ntsc
++
++fate-dv-framerate-ntsc: CMD = run_with_temp \
++    "$(FFMPEG) -nostdin -hide_banner -loglevel error -f lavfi \
++    -i testsrc2=size=720x480:rate=30000/1001 -frames:v 3 -c:v dvvideo \
++    -pix_fmt yuv411p -threads 1 -flags +bitexact -fflags +bitexact -f dv -y" \
++    "ffprobe$(PROGSSUF)$(EXESUF) -v error -bitexact -select_streams v \
++    -show_entries stream=avg_frame_rate,time_base -of compact" dv
++
++FATE_FFMPEG_FFPROBE += $(FATE_DVVIDEO_PROBE-yes)
++fate-dvvideo: $(FATE_DVVIDEO-yes) $(FATE_DVVIDEO_PROBE-yes)
+diff -Naur ffmpeg-9.1.old/tests/ref/fate/dv-framerate-ntsc ffmpeg-9.1/tests/ref/fate/dv-framerate-ntsc
+--- ffmpeg-9.1.old/tests/ref/fate/dv-framerate-ntsc	1970-01-01 01:00:00.000000000 +0100
++++ ffmpeg-9.1/tests/ref/fate/dv-framerate-ntsc	2026-12-29 19:30:33.697601548 +0100
+@@ -0,0 +1 @@
++stream|avg_frame_rate=30000/1001|time_base=1/60000

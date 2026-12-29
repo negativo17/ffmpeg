@@ -1,6 +1,6 @@
-diff -Naur ffmpeg-8.1.2.old/libavformat/vapoursynth.c ffmpeg-8.1.2/libavformat/vapoursynth.c
---- ffmpeg-8.1.2.old/libavformat/vapoursynth.c	2026-09-14 18:33:58.567770124 +0200
-+++ ffmpeg-8.1.2/libavformat/vapoursynth.c	2026-09-14 18:35:06.060065506 +0200
+diff -Naur ffmpeg-9.1.old/libavformat/vapoursynth.c ffmpeg-9.1/libavformat/vapoursynth.c
+--- ffmpeg-9.1.old/libavformat/vapoursynth.c	2026-12-29 19:30:30.530576605 +0100
++++ ffmpeg-9.1/libavformat/vapoursynth.c	2026-12-29 19:30:33.906934561 +0100
 @@ -48,8 +48,8 @@
    #define VSSCRIPT_LIB "VSScript.dll"
  #else
