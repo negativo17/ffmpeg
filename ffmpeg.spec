@@ -194,11 +194,11 @@ BuildRequires:  cuda-nvcc
 BuildRequires:  onnxruntime-devel
 BuildRequires:  pkgconfig(ffnvcodec) >= 12.0.16.0
 BuildRequires:  pkgconfig(OpenColorIO)
+BuildRequires:  pkgconfig(SvtJpegxs) >= 0.10.0
 %endif
 
 %ifarch x86_64
 BuildRequires:  pkgconfig(libvmaf) >= 2.0.0
-BuildRequires:  pkgconfig(SvtJpegxs) > 0.9.0
 BuildRequires:  pkgconfig(SvtVp9Enc)
 BuildRequires:  pkgconfig(vpl) >= 2.6
 %endif
@@ -592,13 +592,13 @@ This subpackage contains the headers for FFmpeg libswscale.
     --enable-ffnvcodec \
     --enable-libonnxruntime \
     --enable-libopencolorio \
+    --enable-libsvtjpegxs \
     --enable-nvdec \
     --enable-nvenc \
     --extra-cflags="-I%{_includedir}/cuda -I%{_includedir}/onnxruntime" \
     --extra-cxxflags="-I%{_includedir}/onnxruntime" \
 %endif
 %ifarch x86_64
-    --enable-libsvtjpegxs \
     --enable-libsvtvp9 \
     --enable-libvmaf \
     --enable-libvpl \
@@ -706,6 +706,7 @@ mv doc/*.html doc/html
 %changelog
 * Thu Dec 31 2026 Simone Caronni <negativo17@gmail.com> - 1:9.1-3
 - Backport fix for out of bounds writes in the v210 decoder.
+- Enable SVT JPEG-XS on aarch64.
 
 * Thu Dec 31 2026 Simone Caronni <negativo17@gmail.com> - 1:9.1-2
 - Enable Cairo (drawvg filter) and OpenColorIO.
