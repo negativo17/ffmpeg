@@ -1,0 +1,49 @@
+From 4c722e0a3321f3f43e6a4d8ef9d54b955071ed44 Mon Sep 17 00:00:00 2001
+From: Michael Niedermayer <michael@niedermayer.cc>
+Date: Sat, 31 Oct 2026 11:42:31 +0000
+Subject: [PATCH] avcodec/v210dec: keep SIMD stores within the decoded row
+
+The AVX512ICL unpacker consumes 24 pixels per iteration and stores 32
+luma and 16 samples of each chroma plane. Rounding the accelerated span
+to 12 pixels and reserving 12 pixels can therefore overwrite the next
+row, or the next plane and allocation end for strideless input.
+
+Use whole 24-pixel iterations and reserve at least eight luma samples
+for the overstores. Skip the unpacker for an empty span, since the SIMD
+loops execute at least once. The scalar tail replaces all extra stores.
+
+Add a generated strideless round-trip FATE test which fails with the
+AVX512ICL decoder before this change and matches the C decoder afterward.
+Convert explicitly between the test source's little-endian samples and the
+codec's native-endian format so the same reference works on big-endian
+targets with automatic filter conversion disabled.
+
+Fixes: 6af453ca389c56cb113876628cb173577faa9464
+Reported-by: Dmytro Sinitsyn (Davis)
+Suggested-by: Dmytro Sinitsyn (Davis)
+Assisted-by: Fairy
+(cherry picked from commit 5d04db5c507992cd269ece31bc5f28f5cf31cb78)
+Signed-off-by: Michael Niedermayer <michael@niedermayer.cc>
+---
+ libavcodec/v210dec.c | 7 +++++--
+ 1 file changed, 5 insertions(+), 2 deletions(-)
+
+diff --git a/libavcodec/v210dec.c b/libavcodec/v210dec.c
+index 63337941fd9..6cfb7349d7e 100644
+--- a/libavcodec/v210dec.c
++++ b/libavcodec/v210dec.c
+@@ -61,9 +61,12 @@ static void decode_row(const uint32_t *src, uint16_t *y, uint16_t *u, uint16_t *
+                        void (*unpack_frame)(const uint32_t *src, uint16_t *y, uint16_t *u, uint16_t *v, int width))
+ {
+     uint32_t val;
+-    int w = (FFMAX(0, width - 12) / 12) * 12;
++    /* The widest unpacker processes 24 pixels and writes 8 extra luma
++     * samples (4 chroma samples). Leave room for those stores within the row. */
++    int w = (FFMAX(0, width - 8) / 24) * 24;
+ 
+-    unpack_frame(src, y, u, v, w);
++    if (w)
++        unpack_frame(src, y, u, v, w);
+ 
+     y += w;
+     u += w >> 1;

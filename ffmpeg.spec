@@ -28,7 +28,7 @@
 Summary:        A complete solution to record, convert and stream audio and video
 Name:           ffmpeg
 Version:        9.1
-Release:        2%{?dist}
+Release:        3%{?dist}
 License:        LGPLv3+
 URL:            http://%{name}.org/
 Epoch:          1
@@ -47,6 +47,9 @@ Patch3:         %{name}-nvcc.patch
 # https://bugzilla.redhat.com/show_bug.cgi?id=2345698
 # Currently set at 0, be changed every time vapoursynth changes ABI:
 Patch7:         %{name}-vapoursynth-script-soname.patch
+# Fix out of bounds writes in the v210 decoder, merged in 9.0.3 but not in 9.1:
+# https://code.ffmpeg.org/FFmpeg/FFmpeg/commit/4c722e0a3321f3f43e6a4d8ef9d54b955071ed44
+Patch8:         %{name}-v210dec-simd-stores.patch
 
 BuildRequires:  AMF-devel >= 1.4.28
 BuildRequires:  astc-encoder-devel >= 5.7.1-2
@@ -701,6 +704,9 @@ mv doc/*.html doc/html
 %{_mandir}/man3/libswscale.3*
 
 %changelog
+* Thu Dec 31 2026 Simone Caronni <negativo17@gmail.com> - 1:9.1-3
+- Backport fix for out of bounds writes in the v210 decoder.
+
 * Thu Dec 31 2026 Simone Caronni <negativo17@gmail.com> - 1:9.1-2
 - Enable Cairo (drawvg filter) and OpenColorIO.
 - Drop leftover NPP and Media SDK options.
