@@ -28,7 +28,7 @@
 Summary:        A complete solution to record, convert and stream audio and video
 Name:           ffmpeg
 Version:        9.1
-Release:        1%{?dist}
+Release:        2%{?dist}
 License:        LGPLv3+
 URL:            http://%{name}.org/
 Epoch:          1
@@ -93,6 +93,7 @@ BuildRequires:  pkgconfig(alsa)
 BuildRequires:  pkgconfig(aom) >= 1.0.0
 BuildRequires:  pkgconfig(aribb24) >= 1.0.3
 BuildRequires:  pkgconfig(caca)
+BuildRequires:  pkgconfig(cairo)
 BuildRequires:  pkgconfig(dav1d) >= 0.5.0
 BuildRequires:  pkgconfig(davs2) >= 1.6.0
 BuildRequires:  pkgconfig(dvdnav) >= 6.1.1
@@ -189,10 +190,10 @@ BuildRequires:  pkgconfig(zvbi-0.2) >= 0.2.28
 BuildRequires:  cuda-nvcc
 BuildRequires:  onnxruntime-devel
 BuildRequires:  pkgconfig(ffnvcodec) >= 12.0.16.0
+BuildRequires:  pkgconfig(OpenColorIO)
 %endif
 
 %ifarch x86_64
-BuildRequires:  pkgconfig(libmfx)
 BuildRequires:  pkgconfig(libvmaf) >= 2.0.0
 BuildRequires:  pkgconfig(SvtJpegxs) > 0.9.0
 BuildRequires:  pkgconfig(SvtVp9Enc)
@@ -439,6 +440,7 @@ This subpackage contains the headers for FFmpeg libswscale.
     --enable-avformat \
     --enable-alsa \
     --enable-bzlib \
+    --enable-cairo \
 %if %{with chromaprint}
     --enable-chromaprint \
 %else
@@ -495,7 +497,6 @@ This subpackage contains the headers for FFmpeg libswscale.
     --enable-libmp3lame \
     --enable-libmpeghdec \
     --enable-libmysofa \
-    --disable-libnpp \
     --enable-liboapv \
     --enable-libopencore-amrnb \
     --enable-libopencore-amrwb \
@@ -587,6 +588,7 @@ This subpackage contains the headers for FFmpeg libswscale.
     --enable-cuvid \
     --enable-ffnvcodec \
     --enable-libonnxruntime \
+    --enable-libopencolorio \
     --enable-nvdec \
     --enable-nvenc \
     --extra-cflags="-I%{_includedir}/cuda -I%{_includedir}/onnxruntime" \
@@ -699,6 +701,10 @@ mv doc/*.html doc/html
 %{_mandir}/man3/libswscale.3*
 
 %changelog
+* Thu Dec 31 2026 Simone Caronni <negativo17@gmail.com> - 1:9.1-2
+- Enable Cairo (drawvg filter) and OpenColorIO.
+- Drop leftover NPP and Media SDK options.
+
 * Tue Dec 29 2026 Simone Caronni <negativo17@gmail.com> - 1:9.1-1
 - Update to 9.1.
 - Update HandBrake patches to 1.12.0.
